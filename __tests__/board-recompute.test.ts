@@ -45,6 +45,52 @@ function makePoint(daily: DailyForecastData[]): SurfPointDetail {
 }
 
 describe('applyBoardType: 週間予報（daily）の再計算', () => {
+  it('現在・時間別・日別の潮汐補正を表示時にも保持する', () => {
+    const point = makePoint([makeDaily({
+      waveHeight: 1.0, windDir: 'E', windSpeed: 2,
+      isBestSwell: false, tideScoreEffect: 1,
+    })]);
+    point.heightMeters = 1.0;
+    point.windDirection = 'E';
+    point.tideScoreEffect = 1;
+    point.tidePhaseLabel = '干潮';
+    point.hourly = [{
+      time: '2026-06-10T12:00+09:00', waveHeight: 1.0,
+      waveLabel: '腰〜腹', waveRange: '0.8-1.2m', period: 10,
+      windSpeed: 2, windDir: 'E', quality: 'S',
+      tideScoreEffect: 1, isBestSwell: true,
+    }];
+
+    const result = applyBoardType(point, 'short');
+    expect(result.quality).toBe('S');
+    expect(result.qualityFactors?.some(f => f.label.includes('干潮'))).toBe(true);
+    expect(result.hourly[0].quality).toBe('S');
+    expect(result.daily[0].quality).toBe('S');
+  });
+
+  it('ボード切替で最適な時間帯が変われば週間カードの波と風も更新する', () => {
+    const point = makePoint([makeDaily({ waveHeight: 1.3, windDir: 'E', windSpeed: 2 })]);
+    point.hourly = [
+      {
+        time: '2026-06-10T11:00+09:00', waveHeight: 1.0,
+        waveLabel: '腰〜腹', waveRange: '0.8-1.2m', period: 10,
+        windSpeed: 2, windDir: 'E', quality: 'A',
+      },
+      {
+        time: '2026-06-10T12:00+09:00', waveHeight: 1.3,
+        waveLabel: '腹〜胸', waveRange: '1.2-1.6m', period: 10,
+        windSpeed: 3, windDir: 'E', quality: 'S',
+      },
+    ];
+
+    const short = applyBoardType(point, 'short').daily[0];
+    const long = applyBoardType(point, 'long').daily[0];
+    expect(short.representativeTime).toContain('12:00');
+    expect(short.waveHeight).toBe(1.3);
+    expect(long.representativeTime).toContain('11:00');
+    expect(long.waveHeight).toBe(1.0);
+    expect(long.windSpeed).toBe(2);
+  });
   it('ロング切替で daily の quality がボード特性に応じて変わる', () => {
     const point = makePoint([makeDaily()]);
     // 2.2m・オフショア: ショート 3+1=4 → A、ロング 2+1=3 → B

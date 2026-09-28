@@ -17,6 +17,8 @@ import {
 } from './wave-calculations';
 import type { TidePhase } from './tide-predictor';
 import type { SurfPointDetail } from './types';
+import { asJstTime, jstTimeMs } from './forecast-time';
+import { selectDailyRepresentative } from './daily-forecast';
 import {
   parseWeatherResponse,
   parseMarineResponse,
@@ -185,7 +187,8 @@ function resolveCurrentConditions(windRes: WeatherResponse, waveRes: MarineRespo
     curWave, curWaveDir, curTemp, curVisibility, curCloudCover,
     curSwellDir, curSwellPeriod, windSpeedMs, windDirStr,
     swellAnalysis, effectiveHeight, waveBase, curPeriod, dominantDirStr,
-    isBestSwell, finalQuality, qualityFactors,
+    isBestSwell, finalQuality, qualityFactors, curTideScoreEffect,
+    tidePhaseLabel: TIDE_PHASE_LABEL[curTidePhase],
   };
 }
 
@@ -223,11 +226,11 @@ function buildHourlyData(waveRes: MarineResponse, windRes: WeatherResponse, poin
     const hSwellPer = hSwellPeriod?.[i] ?? hPeriod;
     const hIsBestSwell = checkBestSwell(point.bestSwell, hSwellDirStr, hSwellPer) && hWBase.score >= 3 && hWindSpdMs <= 5;
     const hWindEffect = getWindEffect(point.beachFacing, hWindDirStr, hWindSpdMs);
-    const tMs = new Date(time).getTime();
+    const tMs = jstTimeMs(time);
     const hTideScoreEffect = getTideScoreEffect(computeTidePhase(tMs, point.tideStation), point.tidePreference, point.tideStation);
 
     return {
-      time,
+      time: asJstTime(time),
       waveHeight: hEffectiveHeight,
       rawWaveHeight: hRawHeight ?? undefined,
       waveLabel: hWBase.label,
@@ -242,61 +245,48 @@ function buildHourlyData(waveRes: MarineResponse, windRes: WeatherResponse, poin
       swellHeight: hSwellAnalysis?.effectiveSwellHeight,
       windWaveHeight: hSwellAnalysis?.effectiveWindWaveHeight,
       isSwellDominant: hSwellAnalysis?.isSwellDominant,
+      isBestSwell: hIsBestSwell,
+      tideScoreEffect: hTideScoreEffect,
     };
   });
 }
 
-function buildDailyData(waveRes: MarineResponse, windRes: WeatherResponse, point: SurfPoint) {
+function buildDailyData(waveRes: MarineResponse, windRes: WeatherResponse, hourly: SurfPointDetail['hourly']) {
   const marineDaily = waveRes.daily;
   if (!marineDaily) return [];
   const wd = windRes.daily;
 
-  return marineDaily.time.map((time: string, i: number) => {
-    const dWaveHeightMax = marineDaily.wave_height_max_best_match?.[i] ?? marineDaily.wave_height_max_gwam?.[i] ?? marineDaily.wave_height_max?.[i] ?? 0;
-    // 方向の欠損は null（不明）にする。0（=北）で埋めると存在しない北うねり・北風として
-    // 減衰・風影響が計算されてしまう。null なら減衰なし・表示は「-」・風影響は中立になる。
-    const dWaveDirDom    = marineDaily.wave_direction_dominant_best_match?.[i] ?? marineDaily.wave_direction_dominant_gwam?.[i] ?? marineDaily.wave_direction_dominant?.[i] ?? null;
-    // 風は 2 モデル: 最大風速は平均、卓越風向と天気コードは JMA MSM 優先
+  return marineDaily.time.flatMap((time: string, i: number) => {
+    // 日最大波高・最大風速・正午の周期を合成すると、実在しない条件になる。
+    // 同時刻の時間別評価から、日中で最も評価が高い1時間を代表にする。
+    const best = selectDailyRepresentative(hourly.filter(h => h.time.startsWith(`${time}T`)));
+    if (!best) return [];
+
     const dWindSpdMax    = avgPair(wd?.wind_speed_10m_max_jma_msm?.[i], wd?.wind_speed_10m_max_gfs_seamless?.[i]) ?? wd?.wind_speed_10m_max?.[i] ?? 0;
-    const dWindDirDom    = wd?.wind_direction_10m_dominant_jma_msm?.[i] ?? wd?.wind_direction_10m_dominant_gfs_seamless?.[i] ?? wd?.wind_direction_10m_dominant?.[i] ?? null;
     const dWeatherCode   = wd?.weather_code_jma_msm?.[i] ?? wd?.weather_code_gfs_seamless?.[i] ?? wd?.weather_code?.[i] ?? 0;
 
-    const noonIndex = i * 24 + 12;
+    const representativeIndex = hourly.indexOf(best);
     const hourlySST = waveRes.hourly.sea_surface_temperature_marine_best_match ?? waveRes.hourly.sea_surface_temperature_gwam ?? waveRes.hourly.sea_surface_temperature;
-    // 水温: 欠損時は null（不明）。0℃ を実在値として埋めない。
-    const dSST: number | null = hourlySST && hourlySST.length > 0
-      ? (hourlySST[noonIndex] ?? hourlySST[0] ?? null)
-      : null;
+    const dSST = hourlySST?.[representativeIndex] ?? null;
 
-    // 日次APIには周期データがないため、その日の正午のhourly周期を代表値として使用
-    const hourlySwellPeriod = waveRes.hourly.swell_wave_period_marine_best_match ?? waveRes.hourly.swell_wave_period_gwam ?? waveRes.hourly.swell_wave_period;
-    const hourlyWavePeriod = waveRes.hourly.wave_period_marine_best_match ?? waveRes.hourly.wave_period_gwam ?? waveRes.hourly.wave_period;
-    const dPeriod = hourlySwellPeriod?.[noonIndex] ?? hourlyWavePeriod?.[noonIndex] ?? 0;
-
-    const dWDirStr = degreesToDir(dWaveDirDom);
-    const dRawEffectiveHeight = point.bayGeometry
-      ? calculateBayEffectiveHeight(dWaveHeightMax, dWaveDirDom, point.beachFacing, null, point.bayGeometry)
-      : calculateEffectiveHeight(dWaveHeightMax, dWaveDirDom, point.beachFacing);
-    const dEffectiveHeight = applyBreakProfileHeightFactor(applyShoalingFactor(dRawEffectiveHeight, dPeriod), dPeriod, point.breakProfile);
-    const dWBase = getWaveBaseScore(dEffectiveHeight);
-    const dWindDirStr = degreesToDir(dWindDirDom);
-    const dIsBestSwell = checkBestSwell(point.bestSwell, dWDirStr, dPeriod);
-    const dWindEffect = getWindEffect(point.beachFacing, dWindDirStr, dWindSpdMax / 3.6);
-
-    return {
+    return [{
       time,
-      waveHeight: dEffectiveHeight,
-      rawWaveHeight: dWaveHeightMax,
-      waveLabel: dWBase.label,
+      waveHeight: best.waveHeight,
+      rawWaveHeight: best.rawWaveHeight ?? 0,
+      waveLabel: best.waveLabel,
       windSpeedMax: dWindSpdMax / 3.6,
-      windDir: dWindDirStr,
+      windSpeed: best.windSpeed,
+      windDir: best.windDir,
       temperatureMax: dSST,
       temperatureMin: dSST,
       weatherCode: dWeatherCode,
-      quality: calculateQuality(dWBase.score, dWindEffect, dIsBestSwell, dEffectiveHeight, dPeriod, undefined, undefined, 'short', point.breakProfile),
-      period: dPeriod,
-      isBestSwell: dIsBestSwell,
-    };
+      quality: best.quality,
+      period: best.period,
+      isBestSwell: best.isBestSwell ?? false,
+      isSwellDominant: best.isSwellDominant,
+      tideScoreEffect: best.tideScoreEffect,
+      representativeTime: best.time,
+    }];
   });
 }
 
@@ -307,13 +297,13 @@ export async function fetchPointForecast(point: SurfPoint): Promise<SurfPointDet
   let currentIndex = 0;
   let minDiff = Infinity;
   waveRes.hourly.time.forEach((timeStr: string, i: number) => {
-    const diff = Math.abs(now.getTime() - new Date(timeStr).getTime());
+    const diff = Math.abs(now.getTime() - jstTimeMs(timeStr));
     if (diff < minDiff) { minDiff = diff; currentIndex = i; }
   });
 
   const cur = resolveCurrentConditions(windRes, waveRes, currentIndex, point);
   const hourly = buildHourlyData(waveRes, windRes, point);
-  const daily = buildDailyData(waveRes, windRes, point);
+  const daily = buildDailyData(waveRes, windRes, hourly);
 
   const conditionSummary = generateConditionSummary({
     waveDirectionStr: convertWindDirection(cur.dominantDirStr),
@@ -343,6 +333,8 @@ export async function fetchPointForecast(point: SurfPoint): Promise<SurfPointDet
     beachFacing: point.beachFacing,
     breakProfile: point.breakProfile,
     qualityFactors: cur.qualityFactors,
+    tideScoreEffect: cur.curTideScoreEffect,
+    tidePhaseLabel: cur.tidePhaseLabel,
     imageUrl: point.imageUrl,
     temperature: cur.curTemp,
     visibility: cur.curVisibility ?? undefined,

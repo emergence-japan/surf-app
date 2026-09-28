@@ -24,6 +24,9 @@ export const miePoints: SurfPoint[] = [
       idealPeriodMin: 7,
       shortPeriodPenalty: 0,
       windWavePenalty: 0,
+      // 2026-09-28 09:00 の現地観測（ひざ）に合わせる。
+      // 遠浅のため、短周期でも沖の数値よりわずかにサイズが残る。
+      shortPeriodHeightFactor: 1.2,
     },
     bayGeometry: {
       // 志摩半島外海側、太平洋に面した南北に走るオープンビーチ（約3km）。

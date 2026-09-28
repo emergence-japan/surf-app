@@ -1,23 +1,11 @@
 import type { BoardType, SurfPointDetail, HourlyForecastData, DailyForecastData } from './types';
-import { getWaveBaseScore, calculateQuality, getWindEffect, DIRS, type Dir } from './wave-calculations';
-
-// 風向き文字列(N/NE/...)とビーチの向きから dirDiff (0=オン、8=オフ) を出す
-function dirDiff(beachFacing: string, windDirStr: string): number {
-  const a = DIRS.indexOf(beachFacing as Dir);
-  const b = DIRS.indexOf(windDirStr as Dir);
-  if (a === -1 || b === -1) return -1;
-  let d = Math.abs(a - b);
-  if (d > 8) d = 16 - d;
-  return d;
-}
-
-// hourlyから timeにマッチする tideScoreEffect を取り出すのは
-// API側の責務なので再計算では tideScoreEffect は無視（ベース指標が既にAPIで反映済み）。
-// ボード切替で再計算するのは「波サイズと周期と風」起因の差分のみ。
+import { getWaveBaseScore, calculateQuality, explainQuality, getWindEffect } from './wave-calculations';
+import { selectDailyRepresentative } from './daily-forecast';
 
 interface RecomputeContext {
   beachFacing: string;
   isBestSwell: boolean;
+  tideScoreEffect?: number;
   breakProfile?: SurfPointDetail['breakProfile'];
 }
 
@@ -39,7 +27,7 @@ export function recomputeQualityForBoard(
     effectiveHeight,
     period,
     isSwellDominant,
-    undefined, // tideは前提から無視
+    ctx.tideScoreEffect,
     boardType,
     ctx.breakProfile
   );
@@ -48,7 +36,7 @@ export function recomputeQualityForBoard(
 
 // 詳細データ全体をボード切替後の値で書き換える
 export function applyBoardType(point: SurfPointDetail, boardType: BoardType): SurfPointDetail {
-  const ctx = { beachFacing: point.beachFacing, isBestSwell: point.isBestSwell, breakProfile: point.breakProfile };
+  const ctx = { beachFacing: point.beachFacing, isBestSwell: point.isBestSwell, tideScoreEffect: point.tideScoreEffect, breakProfile: point.breakProfile };
   const cur = recomputeQualityForBoard(
     point.heightMeters,
     point.windDirection,
@@ -66,7 +54,7 @@ export function applyBoardType(point: SurfPointDetail, boardType: BoardType): Su
       h.windSpeed,
       h.period,
       h.isSwellDominant,
-      ctx,
+      { ...ctx, isBestSwell: h.isBestSwell ?? false, tideScoreEffect: h.tideScoreEffect },
       boardType
     );
     return { ...h, quality: r.quality, waveLabel: r.label, waveRange: r.range };
@@ -76,13 +64,30 @@ export function applyBoardType(point: SurfPointDetail, boardType: BoardType): Su
   // 旧キャッシュには period / isBestSwell が無いため、欠損時は
   // period=0（周期ペナルティなし）・isBestSwell=false で安全側に倒す。
   const daily: DailyForecastData[] = point.daily.map(d => {
+    const best = selectDailyRepresentative(hourly.filter(h => h.time.startsWith(`${d.time}T`)));
+    if (best) {
+      return {
+        ...d,
+        waveHeight: best.waveHeight,
+        rawWaveHeight: best.rawWaveHeight ?? d.rawWaveHeight,
+        waveLabel: best.waveLabel,
+        windSpeed: best.windSpeed,
+        windDir: best.windDir,
+        quality: best.quality,
+        period: best.period,
+        isBestSwell: best.isBestSwell,
+        isSwellDominant: best.isSwellDominant,
+        tideScoreEffect: best.tideScoreEffect,
+        representativeTime: best.time,
+      };
+    }
     const r = recomputeQualityForBoard(
       d.waveHeight,
       d.windDir,
-      d.windSpeedMax,
+      d.windSpeed ?? d.windSpeedMax,
       d.period ?? 0,
-      undefined,
-      { ...ctx, isBestSwell: d.isBestSwell ?? false },
+      d.isSwellDominant,
+      { ...ctx, isBestSwell: d.isBestSwell ?? false, tideScoreEffect: d.tideScoreEffect },
       boardType
     );
     return { ...d, quality: r.quality, waveLabel: r.label };
@@ -91,6 +96,18 @@ export function applyBoardType(point: SurfPointDetail, boardType: BoardType): Su
   return {
     ...point,
     quality: cur.quality,
+    qualityFactors: explainQuality(
+      getWaveBaseScore(point.heightMeters, boardType).score,
+      getWindEffect(point.beachFacing, point.windDirection, point.windSpeed ?? 0),
+      point.isBestSwell,
+      point.heightMeters,
+      point.period ?? 0,
+      point.isSwellDominant,
+      point.tideScoreEffect,
+      boardType,
+      point.breakProfile,
+      point.tidePhaseLabel
+    ),
     height: cur.label,
     heightRange: cur.range,
     hourly,

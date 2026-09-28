@@ -22,8 +22,8 @@ export interface CachedForecastEntry {
   fetchedAt: number; // epoch ms
 }
 
-// v2: daily に period / isBestSwell を追加（ボード切替の週間予報再計算用）
-const KEY_PREFIX = 'forecast:v2:';
+// v3: JST 時刻・潮汐補正・同時刻の日次代表値を保持する。
+const KEY_PREFIX = 'forecast:v3:';
 const FRESH_TTL_MS = 60 * 60 * 1000; // 1時間以内なら fresh
 const STALE_TTL_SEC = 24 * 60 * 60; // Redis上は24時間保持（fresh外でもstaleとして使う）
 

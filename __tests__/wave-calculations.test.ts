@@ -140,7 +140,28 @@ describe('calculateBayEffectiveHeight', () => {
     const centered = calculateBayEffectiveHeight(1.0, 180, 'S', null, bay);
     const offCenter = calculateBayEffectiveHeight(1.0, 170, 'S', null, bay);
     expect(offCenter).toBeLessThan(centered);
-    expect(offCenter).toBeGreaterThan(0.9);
+    expect(offCenter).toBeGreaterThan(0.8);
+  });
+
+  it('湾口の境界をまたいでも有効波高が跳ね上がらない', () => {
+    // 国府の浜と同じ、ESE 向き・160°の開口・回折係数0.7の条件。
+    // 旧式では189°→191°で 0.18m→0.70m と不連続に増えていた。
+    const kounominato: BayGeometry = {
+      type: 'semi-enclosed',
+      openingAngle: 160,
+      openingDir: 110,
+      openingDirStr: 'ESE',
+      diffractionFactor: 0.7,
+      convergenceFactor: 1.0,
+      headlands: [{ bearing: 0, distanceKm: 4 }],
+    };
+    const inside = calculateBayEffectiveHeight(1, 189, 'ESE', null, kounominato);
+    const edge = calculateBayEffectiveHeight(1, 190, 'ESE', null, kounominato);
+    const outside = calculateBayEffectiveHeight(1, 191, 'ESE', null, kounominato);
+
+    expect(inside).toBeGreaterThanOrEqual(edge);
+    expect(edge).toBeGreaterThanOrEqual(outside);
+    expect(Math.abs(inside - outside)).toBeLessThan(0.03);
   });
 });
 
@@ -200,6 +221,21 @@ describe('applyBreakProfileHeightFactor', () => {
       idealPeriodMin: 8,
       shortPeriodHeightFactor: 0.45,
     })).toBe(0.84);
+  });
+
+  it('国府の浜の短周期補正で実測のひざ相当まで反映する', () => {
+    // 2026-09-28 09:00: モデル補正前0.17m、現地観測はひざ。
+    const adjusted = applyBreakProfileHeightFactor(0.17, 5.4, {
+      bottom: 'shallow_sand',
+      exposure: 'open_ocean',
+      dumperRisk: 'low',
+      mellowBias: 'high',
+      idealPeriodMin: 7,
+      shortPeriodHeightFactor: 1.2,
+    });
+
+    expect(adjusted).toBe(0.2);
+    expect(getWaveBaseScore(adjusted).label).toBe('スネ〜ヒザ');
   });
 });
 

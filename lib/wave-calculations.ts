@@ -68,8 +68,8 @@ export function calculateEffectiveHeight(
  * calculateEffectiveHeight の代替として動作する（重ね掛けではない）。
  * 湾の形状を踏まえて、cos減衰モデルでは表現できない以下を反映する:
  * 1. 湾口正対: スウェルが湾口の中心から来ている場合は減衰が小さい（収束係数あり）
- * 2. 湾口端: 湾口の縁に近づくと cos に近い減衰
- * 3. 湾口外: 岬を回折で回り込む波だけが届く（diffractionFactor が下限）
+ * 2. 湾口端: 湾口内外で同じ減衰率になり、値が飛ばない
+ * 3. 湾口外: 岬を回折して届く割合を連続的に減衰させる
  * 4. 周期による屈折補正: 長周期は斜め入射でも届きやすい
  */
 export function calculateBayEffectiveHeight(
@@ -107,22 +107,26 @@ export function calculateBayEffectiveHeight(
   }
 
   const halfOpening = bayGeometry.openingAngle / 2;
+  // 湾口端の減衰率。内側のcos減衰と外側の回折係数の小さい方を採用する。
+  // これを両領域で共用すると、湾口端を1°またいだだけで波高が跳ねない。
+  const edgeAttenuation = Math.min(
+    Math.max(0, Math.cos((halfOpening * Math.PI) / 180)),
+    bayGeometry.diffractionFactor
+  );
 
   let attenuation: number;
 
   if (angleDiff <= halfOpening) {
     // スウェルが湾口内から来ている
-    // 湾口中心では convergenceFactor、端に行くほど cos 減衰へ滑らかに遷移
+    // 湾口中心では convergenceFactor、端では edgeAttenuation へ滑らかに遷移
     const normalized = halfOpening > 0 ? angleDiff / halfOpening : 0;
-    const inOpeningAttenuation = Math.cos((angleDiff * Math.PI) / 180);
-    attenuation = bayGeometry.convergenceFactor * (1 - normalized) + inOpeningAttenuation * normalized;
+    attenuation = bayGeometry.convergenceFactor * (1 - normalized) + edgeAttenuation * normalized;
   } else {
     // スウェルが湾口の外から来ている → 岬の回折で一部届く
-    // 湾口端からの角度差で cos 減衰し、さらに diffractionFactor で減衰
-    // （岬の影に回り込める波の割合が diffractionFactor）
+    // 湾口端の値から、端を越えた角度分だけ連続して減衰させる。
     const excessAngle = angleDiff - halfOpening;
     const cosDecay = Math.max(0, Math.cos((excessAngle * Math.PI) / 180));
-    attenuation = bayGeometry.diffractionFactor * cosDecay;
+    attenuation = edgeAttenuation * cosDecay;
   }
 
   // 沖の島・岩礁による遮蔽効果

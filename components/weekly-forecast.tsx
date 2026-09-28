@@ -10,6 +10,8 @@ interface DailyData {
   rawWaveHeight: number;
   waveLabel: string;
   windSpeedMax: number;
+  windSpeed?: number;
+  representativeTime?: string;
   windDir: string;
   temperatureMax: number | null;
   temperatureMin: number | null;
@@ -44,9 +46,9 @@ export default function WeeklyForecast({ data }: WeeklyForecastProps) {
   return (
     <div className="rounded-xl border border-[#E5E5E5] overflow-hidden">
       {data.map((day, i) => {
-        const d = new Date(day.time);
-        const dateLabel = `${d.getMonth() + 1}/${d.getDate()}`;
-        const dayLabel = DAYS[d.getDay()];
+        const d = new Date(`${day.time}T12:00:00+09:00`);
+        const dateLabel = `${Number(day.time.slice(5, 7))}/${Number(day.time.slice(8, 10))}`;
+        const dayLabel = DAYS[d.getUTCDay()];
         const cfg = qualityConfig[day.quality] ?? qualityConfig['D'];
 
         return (
@@ -74,6 +76,7 @@ export default function WeeklyForecast({ data }: WeeklyForecastProps) {
                       生波高ではなく砕波補正後の waveHeight を表示する */}
                   <span className="text-[10px] text-[#9E9EA0]">{day.waveHeight.toFixed(1)}m</span>
                 </div>
+                {day.representativeTime && <p className="text-[10px] text-[#9E9EA0]">{day.representativeTime.slice(11, 13)}時ごろ</p>}
               </div>
             </div>
 
@@ -81,7 +84,7 @@ export default function WeeklyForecast({ data }: WeeklyForecastProps) {
             <div className="flex items-center gap-1 shrink-0">
               <div className="text-right">
                 <p className="text-[12px] font-semibold text-[#0d1b2a] leading-none whitespace-nowrap">
-                  {day.windSpeedMax.toFixed(1)}<span className="text-[9px] font-normal text-[#9E9EA0]">m/s</span>
+                  {(day.windSpeed ?? day.windSpeedMax).toFixed(1)}<span className="text-[9px] font-normal text-[#9E9EA0]">m/s</span>
                 </p>
                 <p className="text-[10px] text-[#9E9EA0] mt-0.5 whitespace-nowrap">{convertWindDirection(day.windDir)}</p>
               </div>

@@ -41,6 +41,8 @@ export interface HourlyForecastData {
     swellHeight?: number;       // グラウンドスウェル有効波高 [m]
     windWaveHeight?: number;    // 風波有効波高 [m]
     isSwellDominant?: boolean;  // スウェルが風波より支配的か
+    isBestSwell?: boolean;
+    tideScoreEffect?: number;
 }
 
 // Daily forecast data
@@ -56,8 +58,12 @@ export interface DailyForecastData {
     weatherCode: number;
     quality: QualityLevel;
     // ボード切替時のクライアント側再計算に必要（旧キャッシュには無いため optional）
-    period?: number;       // 代表周期（その日の正午の hourly 周期）[s]
-    isBestSwell?: boolean; // その日の卓越方向がベストうねりか
+    period?: number;       // 代表時刻の周期 [s]
+    isBestSwell?: boolean; // 代表時刻のうねりが適しているか
+    representativeTime?: string; // 評価に使った時刻（JST オフセット付き）
+    windSpeed?: number;          // 評価に使った時刻の風速 [m/s]
+    isSwellDominant?: boolean;
+    tideScoreEffect?: number;
 }
 
 // Detailed surf point data (used in detail view)
@@ -71,6 +77,8 @@ export interface SurfPointDetail extends SurfPointSummary {
     beachFacing: string;
     breakProfile?: BreakProfile;
     qualityFactors?: QualityFactor[]; // 現在の評価の内訳（なぜこの評価か）
+    tideScoreEffect?: number;
+    tidePhaseLabel?: string;
     imageUrl?: string;                // ヒーロー写真URL（未指定ならデフォルト）
     visibility?: number;
     cloudCover?: number;
