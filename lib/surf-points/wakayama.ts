@@ -6,6 +6,11 @@ export const wakayamaPoints: SurfPoint[] = [
     name: '和歌山 磯ノ浦',
     lat: 34.257,
     lon: 135.12,
+    // ビーチ座標の marine 格子は湾内（34.29,135.125・陸混じり）で、友ヶ島水道通過後の
+    // 減衰済みの値を返す。そこへ bayGeometry の減衰を重ねると二重減衰になるため、
+    // 湾口の向き（約210°）の先、紀伊水道北部の外洋格子で取得する。
+    offshoreLat: 34.125,
+    offshoreLon: 134.96,
     bestSwell: 'SSW, SW, WSW, S',
     note: '大阪湾内、強い南西〜南が必要。遠浅で上げ潮はワイド/ダンパー気味になりやすい。',
     beachFacing: 'SSW',

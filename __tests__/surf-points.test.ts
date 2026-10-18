@@ -21,4 +21,11 @@ describe('surf point calibration', () => {
       windWavePenalty: 1,
     });
   });
+
+  it('磯ノ浦は湾内格子での二重減衰を避けるため紀伊水道北部の沖合で波を取得する', () => {
+    const isonoura = surfPoints.find(point => point.id === 'point-7');
+
+    expect(isonoura?.offshoreLat).toBe(34.125);
+    expect(isonoura?.offshoreLon).toBe(134.96);
+  });
 });

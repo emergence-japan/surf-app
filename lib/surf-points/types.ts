@@ -38,6 +38,10 @@ export interface SurfPoint {
   name: string;
   lat: number;
   lon: number;
+  // 波予報（marine API）だけを取得する沖合座標。沿岸格子が湾内・陸地混じりで
+  // 値が歪むスポット用。未指定なら lat/lon を使う。風はビーチの座標のまま。
+  offshoreLat?: number;
+  offshoreLon?: number;
   bestSwell?: string;
   note?: string;
   beachFacing: string;

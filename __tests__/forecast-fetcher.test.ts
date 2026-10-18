@@ -76,3 +76,28 @@ describe('Open-Meteo の JST 時刻', () => {
     expect(displayed.daily[0].quality).toBe(result.daily[0].quality);
   });
 });
+
+describe('沖合サンプリング', () => {
+  it('offshoreLat/Lon があれば波だけ沖の座標で取得し、風はビーチの座標のまま', async () => {
+    const fetchMock = vi.fn(async (_url: string) => ({ json: async () => ({}) }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchPointForecast({ ...point, offshoreLat: 33.2, offshoreLon: 134.1 }).catch(() => undefined);
+
+    const urls = fetchMock.mock.calls.map(([url]) => String(url));
+    const marineUrl = urls.find(url => url.includes('marine-api'));
+    const windUrl = urls.find(url => !url.includes('marine-api'));
+    expect(marineUrl).toContain('latitude=33.2&longitude=134.1');
+    expect(windUrl).toContain('latitude=33.5&longitude=134.3');
+  });
+
+  it('offshoreLat/Lon が無ければ波もビーチの座標で取得する', async () => {
+    const fetchMock = vi.fn(async (_url: string) => ({ json: async () => ({}) }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchPointForecast(point).catch(() => undefined);
+
+    const marineUrl = fetchMock.mock.calls.map(([url]) => String(url)).find(url => url.includes('marine-api'));
+    expect(marineUrl).toContain('latitude=33.5&longitude=134.3');
+  });
+});
