@@ -20,18 +20,18 @@ export default function LoginForm({ next }: { next: string }) {
   return (
     <div className="flex flex-col gap-5">
       {/* モード切替タブ */}
-      <div className="flex rounded-full bg-paper p-1 text-[13px] font-semibold">
+      <div className="flex border-2 border-ink text-[13px] font-bold">
         <button
           type="button"
           onClick={() => setMode('login')}
-          className={`flex-1 rounded-full py-2 transition-colors ${mode === 'login' ? 'bg-card text-ink shadow-sm' : 'text-mute'}`}
+          className={`flex-1 py-2.5 transition-colors ${mode === 'login' ? 'bg-ink text-card' : 'bg-card text-mute hover:text-ink'}`}
         >
           ログイン
         </button>
         <button
           type="button"
           onClick={() => setMode('signup')}
-          className={`flex-1 rounded-full py-2 transition-colors ${mode === 'signup' ? 'bg-card text-ink shadow-sm' : 'text-mute'}`}
+          className={`flex-1 py-2.5 transition-colors ${mode === 'signup' ? 'bg-ink text-card' : 'bg-card text-mute hover:text-ink'}`}
         >
           新規登録
         </button>
@@ -41,7 +41,7 @@ export default function LoginForm({ next }: { next: string }) {
       <button
         type="button"
         onClick={handleGoogle}
-        className="flex items-center justify-center gap-2 w-full rounded-full border border-line py-3 text-[14px] font-medium text-ink hover:bg-paper transition-colors"
+        className="flex items-center justify-center gap-2 w-full border-2 border-ink py-3 text-[14px] font-medium text-ink hover:bg-paper transition-colors"
       >
         <GoogleIcon />
         Googleで{mode === 'login' ? 'ログイン' : '登録'}
@@ -63,7 +63,7 @@ export default function LoginForm({ next }: { next: string }) {
             type="email"
             autoComplete="email"
             required
-            className="w-full rounded-md border border-line bg-card px-4 py-3 text-[15px] text-ink outline-none focus:border-teal transition-colors"
+            className="w-full border-2 border-ink bg-card px-4 py-3 text-[15px] text-ink outline-none focus:border-sun transition-colors"
             placeholder="you@example.com"
           />
         </div>
@@ -75,13 +75,13 @@ export default function LoginForm({ next }: { next: string }) {
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             required
             minLength={6}
-            className="w-full rounded-md border border-line bg-card px-4 py-3 text-[15px] text-ink outline-none focus:border-teal transition-colors"
+            className="w-full border-2 border-ink bg-card px-4 py-3 text-[15px] text-ink outline-none focus:border-sun transition-colors"
             placeholder="6文字以上"
           />
         </div>
 
         {state.error && (
-          <p className="text-[13px] text-sun-deep bg-paper border border-sun rounded-lg px-3 py-2">{state.error}</p>
+          <p className="text-[13px] text-sun-deep bg-paper border-2 border-sun px-3 py-2">{state.error}</p>
         )}
 
         <button

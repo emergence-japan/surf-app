@@ -13,12 +13,12 @@ function bestScore(prefGroup: PrefectureGroup): number {
 
 function PrefectureSection({ prefGroup }: { prefGroup: PrefectureGroup }) {
   return (
-    <div className="border-b border-line last:border-b-0">
-      <div className="flex items-center gap-2 bg-paper px-4 py-2">
+    <div>
+      <div className="flex items-center gap-1.5 px-1 pb-1 pt-3">
         <MapPin size={12} className="text-mute" aria-hidden="true" />
-        <h3 className="text-xs font-bold tracking-wide text-ink">{prefGroup.prefecture}</h3>
+        <h3 className="text-xs font-bold tracking-wide text-mute">{prefGroup.prefecture}</h3>
       </div>
-      <div className="flex flex-col p-2">
+      <div className="flex flex-col divide-y divide-ink/80">
         {prefGroup.points.map(point => (
           <SpotRow key={point.id} point={point} />
         ))}
@@ -39,18 +39,19 @@ export function RegionGroup({ group, defaultOpen = false }: Props) {
   const spotCount = group.prefectures.reduce((s, p) => s + p.points.length, 0);
 
   return (
-    <div className="panel overflow-hidden">
+    <div>
       <button
         onClick={() => setIsOpen(v => !v)}
         aria-expanded={isOpen}
         aria-controls={contentId}
-        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-4 text-left transition-colors hover:bg-paper"
+        className="group flex w-full items-center gap-3 py-1 text-left"
       >
-        <span className="flex-1 text-base font-bold text-ink">{group.region}</span>
-        <span className="shrink-0 text-xs text-mute">
-          最高 <span className="num text-[18px]" style={{ color: scoreTone(top).text }}>{top}</span> 点
+        <span className="tape flex-none -rotate-[1.5deg] px-4 pb-1 pt-1.5 transition-transform group-hover:rotate-0">
+          <span className="font-hand text-[26px] leading-tight text-ink">{group.region}</span>
         </span>
-        <span className="shrink-0 text-xs text-mute">{spotCount} スポット</span>
+        <span className="font-stencil ml-auto shrink-0 text-[13px] tracking-[0.04em] text-mute">
+          最高 <span style={{ color: scoreTone(top).text }}>{top}</span>点 / {spotCount}スポット
+        </span>
         <ChevronDown
           size={16}
           aria-hidden="true"
@@ -58,7 +59,7 @@ export function RegionGroup({ group, defaultOpen = false }: Props) {
         />
       </button>
 
-      <div id={contentId} hidden={!isOpen} className="border-t-2 border-ink">
+      <div id={contentId} hidden={!isOpen} className="mt-2.5 border-t-[3px] border-ink">
         {group.prefectures.map(prefGroup => (
           <PrefectureSection key={prefGroup.prefecture} prefGroup={prefGroup} />
         ))}

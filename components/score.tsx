@@ -48,9 +48,14 @@ export function ScoreRing({ score, size = 96 }: { score: number; size?: number }
 export function ScoreBadge({ score }: { score: number }) {
   const tone = scoreTone(score);
   return (
-    <div className="shrink-0 text-right" aria-label={`${score}点・${getScoreBand(score).label}`}>
-      <span className="num text-[26px]" style={{ color: tone.text }} aria-hidden="true">{score}</span>
-      <span className="mt-1 block text-[10px] text-mute" aria-hidden="true">{getScoreBand(score).label}</span>
+    <div className="relative shrink-0 text-right" aria-label={`${score}点・${getScoreBand(score).label}`}>
+      <span className="num text-[28px]" style={{ color: tone.text }} aria-hidden="true">{score}</span>
+      <span className="mt-1 block text-[11px] font-bold" style={{ color: score >= 60 ? 'var(--sun-deep)' : 'var(--mute)' }} aria-hidden="true">{getScoreBand(score).label}</span>
+      {score >= 80 && (
+        <svg className="absolute -right-1 top-[26px]" width="52" height="10" viewBox="0 0 60 12" aria-hidden="true">
+          <path d="M2 8 C18 3 36 4 58 6 M10 10 C24 7 40 8 54 9" fill="none" stroke="var(--sun)" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      )}
     </div>
   );
 }

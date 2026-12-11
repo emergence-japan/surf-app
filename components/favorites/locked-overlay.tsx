@@ -50,7 +50,7 @@ export default function LockedOverlay({
 function UnlockCard({ meter }: { meter: DailyViewMeter }) {
   const remaining = meter.remaining ?? FREE_DAILY_VIEW_LIMIT;
   return (
-    <div className="w-full max-w-sm rounded-md bg-card backdrop-blur-sm border-2 border-ink p-6 text-center">
+    <div className="w-full max-w-sm bg-card backdrop-blur-sm border-2 border-ink p-6 text-center">
       <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-ink">
         <Eye size={20} className="text-card" />
       </div>
@@ -73,7 +73,7 @@ function UnlockCard({ meter }: { meter: DailyViewMeter }) {
 // 当日の枠切れ: 課金導線（無制限プラン）を出す。
 function LimitWall({ spotId }: { spotId: string }) {
   return (
-    <div className="w-full max-w-sm rounded-md bg-card backdrop-blur-sm border-2 border-ink p-6 text-center">
+    <div className="w-full max-w-sm bg-card backdrop-blur-sm border-2 border-ink p-6 text-center">
       <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-ink">
         <Lock size={20} className="text-card" />
       </div>

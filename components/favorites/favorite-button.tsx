@@ -57,7 +57,7 @@ export default function FavoriteButton({ spotId, fav }: { spotId: string; fav: F
       {limitReached && (
         <div
           role="status"
-          className="absolute right-0 top-12 z-20 w-60 rounded-md bg-card shadow-lg border border-line p-3 text-left animate-in fade-in slide-in-from-top-1 duration-200"
+          className="absolute right-0 top-12 z-20 w-60 bg-card border-2 border-ink p-3 text-left animate-in fade-in slide-in-from-top-1 duration-200"
         >
           {/* 吹き出しの三角 */}
           <span className="absolute -top-1.5 right-3 w-3 h-3 rotate-45 bg-card border-l border-t border-line" />

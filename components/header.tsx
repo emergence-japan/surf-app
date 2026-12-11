@@ -7,16 +7,21 @@ import { usePathname } from 'next/navigation';
 import { useBoardType } from '@/context/board-type-context';
 import AuthStatus from '@/components/auth/auth-status';
 
-// 3色ストライプの上に波が1本。印刷物のスタンプのようなロゴ。
+// マーカーで書いた「Swell」に、スプレーのインクが垂れた筋。
 function SwellLogo() {
   return (
-    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <rect x="1" y="1" width="34" height="34" rx="5" fill="var(--card)" stroke="var(--ink)" strokeWidth="2" />
-      <rect x="2" y="21" width="32" height="4" fill="var(--sun)" />
-      <rect x="2" y="25" width="32" height="4" fill="var(--mustard)" />
-      <rect x="2" y="29" width="32" height="5" fill="var(--teal)" />
-      <path d="M5 16 Q9 9 13 16 Q17 23 21 16 Q25 9 29 16" stroke="var(--ink)" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-    </svg>
+    <span className="flex items-end gap-2">
+      <span className="font-marker relative inline-block -rotate-[4deg] text-[30px] leading-none text-ink">
+        Swell
+        <svg className="absolute left-0.5 top-[28px]" width="76" height="15" viewBox="0 0 80 16" aria-hidden="true">
+          <path d="M9 0V9M30 0V13M47 0V6M66 0V11" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="9" cy="10" r="1.8" fill="var(--ink)" />
+          <circle cx="30" cy="14" r="1.8" fill="var(--ink)" />
+          <circle cx="66" cy="12" r="1.8" fill="var(--ink)" />
+        </svg>
+      </span>
+      <span className="font-stencil hidden pb-0.5 text-[10px] leading-[1.15] tracking-[0.16em] text-ink min-[400px]:block">SURF<br />REPORT</span>
+    </span>
   );
 }
 
@@ -77,16 +82,15 @@ export default function Header() {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-50 border-b-2 border-ink bg-paper"
+      className="sticky top-0 z-50 border-b-[3px] border-ink bg-paper"
       onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) setIsMenuOpen(false);
       }}
     >
       <div className="relative mx-auto max-w-5xl px-4 sm:px-6">
         <div className="flex h-16 items-center justify-between gap-2">
-          <Link href="/" aria-label="SWELL ホーム" className="flex shrink-0 items-center gap-2">
+          <Link href="/" aria-label="SWELL ホーム" className="flex shrink-0 items-center pb-1">
             <SwellLogo />
-            <span className="num hidden text-[22px] text-ink min-[360px]:block">Swell</span>
           </Link>
 
           <nav aria-label="メインナビゲーション" className="hidden items-center gap-1 md:flex">

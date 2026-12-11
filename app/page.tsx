@@ -1,16 +1,21 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Search, ArrowUpRight, AlertTriangle, RefreshCw, X } from 'lucide-react';
-import Link from 'next/link';
+import { Search, AlertTriangle, RefreshCw, X } from 'lucide-react';
 import Header from '@/components/header';
 import { RegionGroup } from '@/components/region-group';
+import { TodayBest } from '@/components/today-best';
+import { TourPoster } from '@/components/tour-poster';
 import { useForecast } from '@/context/forecast-context';
 import { useBoardType } from '@/context/board-type-context';
 import { groupByRegion } from '@/lib/regions';
+import { pickTodayBest } from '@/lib/today-best';
 
 const ALL_REGIONS = 'すべて';
 const GOOD_SCORE = 60; // 「良い」以上
+
+// エリアのボタンを、貼ったステッカーのように少しずつ傾ける
+const CHIP_TILTS = ['-rotate-[1.5deg]', 'rotate-1', '-rotate-[0.5deg]', 'rotate-[1.5deg]', '-rotate-1'] as const;
 
 const SCORE_LEGEND = [
   ['80〜100', '最高'],
@@ -28,6 +33,8 @@ export default function Home() {
   const [goodOnly, setGoodOnly] = useState(false);
   const query = searchQuery.trim().toLocaleLowerCase('ja-JP');
   const allRegions = useMemo(() => groupByRegion(allBeachesData), [allBeachesData]);
+  const todayBest = useMemo(() => pickTodayBest(allBeachesData), [allBeachesData]);
+  const prefectures = useMemo(() => allRegions.flatMap(group => group.prefectures.map(pref => pref.prefecture)), [allRegions]);
   const regionGroups = useMemo(() => {
     const filtered = allBeachesData.filter(point =>
       point.beach.toLocaleLowerCase('ja-JP').includes(query) &&
@@ -50,24 +57,8 @@ export default function Home() {
       <Header />
 
       <div className="mx-auto max-w-5xl px-4 pb-12 sm:px-6">
-        <section className="panel relative mt-5 overflow-hidden sm:mt-8" aria-labelledby="hero-title">
-          <div className="stripes" aria-hidden="true" />
-          <div className="relative px-5 py-7 sm:px-9 sm:py-10">
-            {/* 沈む太陽: 右下に半分だけ見せる */}
-            <svg className="pointer-events-none absolute -bottom-px right-4 hidden h-32 w-56 sm:block" viewBox="0 0 224 128" aria-hidden="true">
-              <circle cx="112" cy="128" r="96" fill="var(--mustard)" />
-              <circle cx="112" cy="128" r="64" fill="var(--sun)" />
-              <path d="M0 110 Q28 96 56 110 T112 110 T168 110 T224 110 V128 H0 Z" fill="var(--teal)" />
-            </svg>
-            <p className="eyebrow mb-3">SURF FORECAST · SINCE DAWN</p>
-            <h1 id="hero-title" className="text-[28px] font-bold leading-[1.4] text-ink sm:text-[40px]">
-              いい波と、<br />いい一日を。
-            </h1>
-            <p className="mt-3 max-w-[30em] text-sm leading-7 text-mute">
-              いまの海を100点満点で。波のサイズは、体のどこまで来るかで見せます。
-            </p>
-          </div>
-        </section>
+        <h1 className="sr-only">Swell 今日の波予報</h1>
+        <TodayBest point={todayBest} isLoading={isLoading && !todayBest} lastUpdated={lastUpdated} />
 
         <section id="forecast" aria-labelledby="forecast-title" className="scroll-mt-24 pt-9 sm:pt-12">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
@@ -75,7 +66,7 @@ export default function Home() {
               <h2 id="forecast-title" className="text-2xl font-bold text-ink sm:text-[28px]">今日の波情報</h2>
               <p className="mt-1 text-xs text-mute">{boardType === 'short' ? 'ショートボード' : 'ロングボード'}向けの点数を表示中</p>
             </div>
-            <button onClick={refreshData} disabled={isLoading} className="flex min-h-11 items-center gap-2 rounded-md border-2 border-ink bg-card px-4 text-xs font-bold text-ink transition-colors hover:bg-paper disabled:opacity-50">
+            <button onClick={refreshData} disabled={isLoading} className="flex min-h-11 items-center gap-2 border-2 border-ink bg-card px-4 text-xs font-bold text-ink transition-colors hover:bg-ink hover:text-card disabled:opacity-50">
               <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} aria-hidden="true" />
               {isLoading ? '読み込み中' : '更新'}
               {!isLoading && lastUpdated && <span className="border-l border-line pl-2 font-normal tabular-nums text-mute">{lastUpdated.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', hour12: false })} 取得</span>}
@@ -89,13 +80,13 @@ export default function Home() {
                 <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-mute" aria-hidden="true" />
                 <input id="spot-search" type="search" placeholder="スポット名・都道府県で検索" className="forecast-search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
               </div>
-              <button onClick={() => setGoodOnly(value => !value)} aria-pressed={goodOnly} className={`inline-flex min-h-12 items-center justify-center rounded-md border-2 border-ink px-4 text-sm font-bold transition-colors ${goodOnly ? 'bg-sun text-card' : 'bg-card text-ink hover:bg-paper'}`}>
+              <button onClick={() => setGoodOnly(value => !value)} aria-pressed={goodOnly} className={`inline-flex min-h-12 items-center justify-center border-2 border-ink px-4 text-sm font-bold transition-colors ${goodOnly ? 'border-sun bg-sun text-white' : 'bg-card text-ink hover:bg-ink hover:text-card'}`}>
                 {GOOD_SCORE}点以上だけ
               </button>
             </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label="地域で絞り込み">
-              {[ALL_REGIONS, ...allRegions.map(group => group.region)].map(region => (
-                <button key={region} onClick={() => setSelectedRegion(region)} aria-pressed={selectedRegion === region} className={`min-h-11 rounded-md border-2 border-ink px-4 text-xs font-bold transition-colors ${selectedRegion === region ? 'bg-ink text-card' : 'bg-card text-ink hover:bg-paper'}`}>
+              {[ALL_REGIONS, ...allRegions.map(group => group.region)].map((region, index) => (
+                <button key={region} onClick={() => setSelectedRegion(region)} aria-pressed={selectedRegion === region} className={`min-h-11 border-2 border-ink px-4 text-xs font-bold transition-[background-color,color,transform] hover:rotate-0 ${CHIP_TILTS[index % CHIP_TILTS.length]} ${selectedRegion === region ? 'border-sun bg-sun text-white' : 'bg-card text-ink hover:bg-ink hover:text-card'}`}>
                   {region}
                 </button>
               ))}
@@ -103,22 +94,22 @@ export default function Home() {
           </div>
 
           {!isLoading && !isError && (failedSpotCount > 0 || staleSpotCount > 0) && (
-            <div role="status" className="mb-5 flex items-start gap-2 rounded-md border-2 border-mustard bg-card p-4 text-xs leading-6 text-ink">
+            <div role="status" className="mb-5 flex items-start gap-2 border-2 border-ink bg-card p-4 text-xs leading-6 text-ink">
               <AlertTriangle size={16} className="mt-1 shrink-0 text-mustard-deep" aria-hidden="true" />
               <p>{failedSpotCount > 0 && `${failedSpotCount}スポットの情報を取得できませんでした。`}{staleSpotCount > 0 && `${staleSpotCount}スポットは過去の取得データを表示しています。`}「更新」で再取得できます。</p>
             </div>
           )}
 
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-xs text-mute">
-            <p role="status" aria-live="polite">{isLoading ? '波情報を読み込んでいます…' : isError ? '取得エラー' : <><span className="text-base font-bold tabular-nums text-ink">{totalSpots}</span> スポット{isFiltering && 'が一致'}</>}</p>
+            <p role="status" aria-live="polite">{isLoading ? '波情報を読み込んでいます…' : isError ? '取得エラー' : <><span className="font-stencil text-lg tabular-nums text-ink">{totalSpots}</span> スポット{isFiltering && 'が一致'}</>}</p>
             {isFiltering ? (
-              <button onClick={clearFilters} className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 font-bold text-teal hover:bg-card"><X size={14} aria-hidden="true" /> 絞り込みを解除</button>
+              <button onClick={clearFilters} className="inline-flex min-h-11 items-center gap-1.5 px-2 font-bold text-ink underline decoration-2 underline-offset-4 hover:text-sun-deep"><X size={14} aria-hidden="true" /> 絞り込みを解除</button>
             ) : <span>各エリア内は点数の高い順</span>}
           </div>
 
           {isLoading ? (
             <div className="grid gap-4 md:grid-cols-2" aria-busy="true" aria-label="波情報を読み込み中">
-              {[1, 2, 3, 4].map(index => <div key={index} className="h-48 animate-pulse rounded-md border-2 border-line bg-card" />)}
+              {[1, 2, 3, 4].map(index => <div key={index} className="h-48 animate-pulse border-2 border-line bg-card" />)}
             </div>
           ) : isError ? (
             <div role="alert" className="forecast-empty">
@@ -140,19 +131,16 @@ export default function Home() {
             </div>
           )}
 
-          <dl className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-mute" aria-label="点数の目安">
-            <dt className="font-bold text-ink">点数の目安</dt>
+          <dl className="relative mt-8 flex -rotate-1 flex-wrap items-center gap-x-5 gap-y-2 border-2 border-ink bg-card px-3 pb-2.5 pt-3 text-xs text-mute" aria-label="点数の目安">
+            <span aria-hidden="true" className="absolute -top-2.5 left-1/2 h-[18px] w-[70px] -translate-x-1/2 rotate-3 bg-tape/85" />
+            <dt className="font-stencil tracking-[0.12em] text-ink">SCORE</dt>
             {SCORE_LEGEND.map(([range, label]) => (
               <dd key={range}><span className="mr-1.5 font-bold tabular-nums text-ink">{range}</span>{label}</dd>
             ))}
           </dl>
         </section>
-
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t-2 border-ink pt-6 text-xs text-mute">
-          <p>お気に入りの海を、もっと身近に。</p>
-          <Link href="/favorites" className="inline-flex min-h-11 items-center gap-2 font-bold text-teal hover:underline">お気に入りを見る <ArrowUpRight size={14} aria-hidden="true" /></Link>
-        </footer>
       </div>
+      <TourPoster prefectures={prefectures} />
     </main>
   );
 }

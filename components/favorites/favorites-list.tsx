@@ -16,7 +16,7 @@ export default function FavoritesList({ spotIds }: { spotIds: string[] }) {
     return (
       <div className="flex flex-col gap-2">
         {spotIds.slice(0, 3).map((id) => (
-          <div key={id} className="h-[64px] rounded-md bg-card animate-pulse" />
+          <div key={id} className="h-[64px] bg-card animate-pulse" />
         ))}
       </div>
     );
