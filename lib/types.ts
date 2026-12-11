@@ -6,10 +6,10 @@ export type QualityLevel = 'S' | 'A' | 'B' | 'C' | 'D';
 export type BoardType = 'short' | 'long';
 
 // 評価（Quality）の内訳要因。なぜその評価になったかをUIで説明するために使う。
-// delta が正なら加点、負なら減点。0 は中立（影響なし）。
+// delta は100点スケールの点数。正なら加点、負なら減点。0 は中立（影響なし）。
 export interface QualityFactor {
     label: string;  // 例: '腰〜腹のサイズ' / '短周期の風波' / '満潮（ワイド気味）'
-    delta: number;  // スコアへの寄与（+4, -1, 0 など）
+    delta: number;  // 点数への寄与（+60, -20, 0 など）
 }
 
 // Basic surf point summary (used in list view)
@@ -23,6 +23,7 @@ export interface SurfPointSummary {
     windDirection: string;
     temperature: number | null; // 水温 [℃]。データ欠損時は null（不明）
     quality: QualityLevel;
+    score?: number; // 0〜100 のコンディション点数（旧キャッシュには無い。表示時に再計算される）
 }
 
 // Hourly forecast data
@@ -35,7 +36,9 @@ export interface HourlyForecastData {
     period: number;
     windSpeed: number;
     windDir: string;
+    windDirDeg?: number; // 風向の生の度数（点数計算用。旧キャッシュには無い）
     quality: QualityLevel;
+    score?: number;
     tide?: number;
     // スウェル分離データ
     swellHeight?: number;       // グラウンドスウェル有効波高 [m]
@@ -57,6 +60,8 @@ export interface DailyForecastData {
     temperatureMin: number | null;
     weatherCode: number;
     quality: QualityLevel;
+    score?: number;
+    windDirDeg?: number;
     // ボード切替時のクライアント側再計算に必要（旧キャッシュには無いため optional）
     period?: number;       // 代表時刻の周期 [s]
     isBestSwell?: boolean; // 代表時刻のうねりが適しているか
@@ -73,6 +78,7 @@ export interface SurfPointDetail extends SurfPointSummary {
     rawSwellHeight: number | null; // 沖合の生波高 [m]。データ欠損時は null（不明）
     waveDirectionStr: string;
     waveDirectionDeg: number;
+    windDirectionDeg?: number; // 風向の生の度数（点数計算用。旧キャッシュには無い）
     isBestSwell: boolean;
     beachFacing: string;
     breakProfile?: BreakProfile;

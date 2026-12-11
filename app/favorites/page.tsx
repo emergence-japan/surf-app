@@ -17,12 +17,11 @@ export default async function FavoritesPage() {
   const spotIds = await listFavoriteSpotIds();
 
   return (
-    <main className="min-h-screen bg-white pb-20">
+    <main className="min-h-screen bg-paper pb-20">
       <Header />
       <div className="max-w-2xl mx-auto px-4 md:px-6 py-8">
         <h1
-          className="text-[#0d1b2a] uppercase mb-6"
-          style={{ fontFamily: "'Barlow Condensed', Helvetica, Arial, sans-serif", fontWeight: 700, fontSize: 34, lineHeight: 1 }}
+          className="text-ink font-bold mb-6 text-[28px] leading-tight"
         >
           お気に入り
         </h1>

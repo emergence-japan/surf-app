@@ -94,12 +94,17 @@ export interface RegionGroup {
   bestQuality: string;
 }
 
+// 一覧の並び順：点数 → 評価 → 波の高さ（高い順）
+export function comparePoints(a: SurfPointDetail, b: SurfPointDetail): number {
+  const sDiff = (b.score ?? -1) - (a.score ?? -1);
+  if (sDiff !== 0) return sDiff;
+  const qDiff = (QUALITY_ORDER[a.quality] ?? 5) - (QUALITY_ORDER[b.quality] ?? 5);
+  if (qDiff !== 0) return qDiff;
+  return (b.heightMeters ?? 0) - (a.heightMeters ?? 0);
+}
+
 function sortPoints(points: SurfPointDetail[]): SurfPointDetail[] {
-  return [...points].sort((a, b) => {
-    const qDiff = (QUALITY_ORDER[a.quality] ?? 5) - (QUALITY_ORDER[b.quality] ?? 5);
-    if (qDiff !== 0) return qDiff;
-    return (b.heightMeters ?? 0) - (a.heightMeters ?? 0);
-  });
+  return [...points].sort(comparePoints);
 }
 
 export function groupByRegion(points: SurfPointDetail[]): RegionGroup[] {
@@ -121,7 +126,9 @@ export function groupByRegion(points: SurfPointDetail[]): RegionGroup[] {
       const prefectures: PrefectureGroup[] = [...prefMap.entries()].map(([prefecture, pts]) => {
         const sorted = sortPoints(pts);
         return { prefecture, points: sorted, bestQuality: sorted[0]?.quality ?? 'D' };
-      }).sort((a, b) => (QUALITY_ORDER[a.bestQuality] ?? 5) - (QUALITY_ORDER[b.bestQuality] ?? 5));
+      }).sort((a, b) =>
+        ((b.points[0]?.score ?? -1) - (a.points[0]?.score ?? -1))
+        || ((QUALITY_ORDER[a.bestQuality] ?? 5) - (QUALITY_ORDER[b.bestQuality] ?? 5)));
       const bestQuality = prefectures[0]?.bestQuality ?? 'D';
       return { region, prefectures, bestQuality };
     });

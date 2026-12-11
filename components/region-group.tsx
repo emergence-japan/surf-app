@@ -1,22 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { MapPin, ChevronDown } from 'lucide-react';
 import type { RegionGroup as RegionGroupType, PrefectureGroup } from '@/lib/regions';
-import { SpotRow, qualityConfig } from '@/components/spot-row';
+import { SpotRow } from '@/components/spot-row';
+import { scoreTone } from '@/components/score';
+
+// 県内の先頭は点数順で並んでいるので、先頭がその県の最高点
+function bestScore(prefGroup: PrefectureGroup): number {
+  return prefGroup.points[0]?.score ?? 0;
+}
 
 function PrefectureSection({ prefGroup }: { prefGroup: PrefectureGroup }) {
-  const cfg = qualityConfig[prefGroup.bestQuality] ?? qualityConfig['D'];
   return (
-    <div className="border-b border-[#E5E5E5] last:border-b-0">
-      <div className="flex items-center gap-2 px-3 py-1.5 bg-[#F3F4F6]">
-        <MapPin size={10} className="text-[#9E9EA0]" />
-        <span className="text-[11px] font-semibold text-[#6B7280] tracking-wide">{prefGroup.prefecture}</span>
-        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${cfg.regionBadge}`}>
-          {prefGroup.bestQuality}
-        </span>
+    <div>
+      <div className="flex items-center gap-1.5 px-1 pb-1 pt-3">
+        <MapPin size={12} className="text-mute" aria-hidden="true" />
+        <h3 className="text-xs font-bold tracking-wide text-mute">{prefGroup.prefecture}</h3>
       </div>
-      <div className="flex flex-col gap-1 p-1.5">
+      <div className="flex flex-col divide-y divide-ink/80">
         {prefGroup.points.map(point => (
           <SpotRow key={point.id} point={point} />
         ))}
@@ -32,45 +34,36 @@ interface Props {
 
 export function RegionGroup({ group, defaultOpen = false }: Props) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
-  const cfg = qualityConfig[group.bestQuality] ?? qualityConfig['D'];
+  const contentId = useId();
+  const top = Math.max(0, ...group.prefectures.map(bestScore));
+  const spotCount = group.prefectures.reduce((s, p) => s + p.points.length, 0);
 
   return (
-    <div className="rounded-xl border border-[#E5E5E5] overflow-hidden">
-      {/* Region header */}
+    <div>
       <button
         onClick={() => setIsOpen(v => !v)}
-        className="w-full flex items-center gap-3 px-4 py-3.5 bg-white hover:bg-[#FAFAFA] transition-colors duration-150 text-left"
+        aria-expanded={isOpen}
+        aria-controls={contentId}
+        className="group flex w-full items-center gap-3 py-1 text-left"
       >
-        {/* Best quality badge */}
-        <span className={`shrink-0 text-[10px] font-bold tracking-[0.1em] uppercase px-2.5 py-1 rounded-full ${cfg.regionBadge}`}>
-          {group.bestQuality} · {cfg.label}
+        <span className="tape flex-none -rotate-[1.5deg] px-4 pb-1 pt-1.5 transition-transform group-hover:rotate-0">
+          <span className="font-hand text-[26px] leading-tight text-ink">{group.region}</span>
         </span>
-
-        {/* Region name */}
-        <span className="flex-1 text-[15px] font-semibold text-[#0d1b2a]">
-          {group.region}
+        <span className="font-stencil ml-auto shrink-0 text-[13px] tracking-[0.04em] text-mute">
+          最高 <span style={{ color: scoreTone(top).text }}>{top}</span>点 / {spotCount}スポット
         </span>
-
-        {/* Spot count */}
-        <span className="text-[12px] text-[#9E9EA0] font-medium shrink-0">
-          {group.prefectures.reduce((s, p) => s + p.points.length, 0)} スポット
-        </span>
-
-        {/* Chevron */}
         <ChevronDown
           size={16}
-          className={`shrink-0 text-[#CACACB] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+          className={`shrink-0 text-ink transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
 
-      {/* Spot list grouped by prefecture */}
-      {isOpen && (
-        <div className="border-t border-[#E5E5E5] flex flex-col bg-[#FAFAFA]">
-          {group.prefectures.map(prefGroup => (
-            <PrefectureSection key={prefGroup.prefecture} prefGroup={prefGroup} />
-          ))}
-        </div>
-      )}
+      <div id={contentId} hidden={!isOpen} className="mt-2.5 border-t-[3px] border-ink">
+        {group.prefectures.map(prefGroup => (
+          <PrefectureSection key={prefGroup.prefecture} prefGroup={prefGroup} />
+        ))}
+      </div>
     </div>
   );
 }

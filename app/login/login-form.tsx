@@ -20,18 +20,18 @@ export default function LoginForm({ next }: { next: string }) {
   return (
     <div className="flex flex-col gap-5">
       {/* モード切替タブ */}
-      <div className="flex rounded-full bg-[#F0F0F0] p-1 text-[13px] font-semibold">
+      <div className="flex border-2 border-ink text-[13px] font-bold">
         <button
           type="button"
           onClick={() => setMode('login')}
-          className={`flex-1 rounded-full py-2 transition-colors ${mode === 'login' ? 'bg-white text-[#0d1b2a] shadow-sm' : 'text-[#9E9EA0]'}`}
+          className={`flex-1 py-2.5 transition-colors ${mode === 'login' ? 'bg-ink text-card' : 'bg-card text-mute hover:text-ink'}`}
         >
           ログイン
         </button>
         <button
           type="button"
           onClick={() => setMode('signup')}
-          className={`flex-1 rounded-full py-2 transition-colors ${mode === 'signup' ? 'bg-white text-[#0d1b2a] shadow-sm' : 'text-[#9E9EA0]'}`}
+          className={`flex-1 py-2.5 transition-colors ${mode === 'signup' ? 'bg-ink text-card' : 'bg-card text-mute hover:text-ink'}`}
         >
           新規登録
         </button>
@@ -41,47 +41,47 @@ export default function LoginForm({ next }: { next: string }) {
       <button
         type="button"
         onClick={handleGoogle}
-        className="flex items-center justify-center gap-2 w-full rounded-full border border-[#E5E5E5] py-3 text-[14px] font-medium text-[#0d1b2a] hover:bg-[#FAFAFA] transition-colors"
+        className="flex items-center justify-center gap-2 w-full border-2 border-ink py-3 text-[14px] font-medium text-ink hover:bg-paper transition-colors"
       >
         <GoogleIcon />
         Googleで{mode === 'login' ? 'ログイン' : '登録'}
       </button>
 
-      <div className="flex items-center gap-3 text-[11px] text-[#9E9EA0]">
-        <div className="flex-1 h-px bg-[#E5E5E5]" />
+      <div className="flex items-center gap-3 text-[11px] text-mute">
+        <div className="flex-1 h-px bg-line" />
         または
-        <div className="flex-1 h-px bg-[#E5E5E5]" />
+        <div className="flex-1 h-px bg-line" />
       </div>
 
       {/* メール・パスワード */}
       <form action={formAction} className="flex flex-col gap-3">
         <input type="hidden" name="next" value={next} />
         <div>
-          <label className="block text-[11px] font-medium text-[#707072] mb-1.5 uppercase tracking-wider">メールアドレス</label>
+          <label className="block text-[11px] font-medium text-mute mb-1.5 uppercase tracking-wider">メールアドレス</label>
           <input
             name="email"
             type="email"
             autoComplete="email"
             required
-            className="w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-[15px] text-[#0d1b2a] outline-none focus:border-[#06b6d4] transition-colors"
+            className="w-full border-2 border-ink bg-card px-4 py-3 text-[15px] text-ink outline-none focus:border-sun transition-colors"
             placeholder="you@example.com"
           />
         </div>
         <div>
-          <label className="block text-[11px] font-medium text-[#707072] mb-1.5 uppercase tracking-wider">パスワード</label>
+          <label className="block text-[11px] font-medium text-mute mb-1.5 uppercase tracking-wider">パスワード</label>
           <input
             name="password"
             type="password"
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             required
             minLength={6}
-            className="w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-[15px] text-[#0d1b2a] outline-none focus:border-[#06b6d4] transition-colors"
+            className="w-full border-2 border-ink bg-card px-4 py-3 text-[15px] text-ink outline-none focus:border-sun transition-colors"
             placeholder="6文字以上"
           />
         </div>
 
         {state.error && (
-          <p className="text-[13px] text-rose-500 bg-rose-50 border border-rose-100 rounded-lg px-3 py-2">{state.error}</p>
+          <p className="text-[13px] text-sun-deep bg-paper border-2 border-sun px-3 py-2">{state.error}</p>
         )}
 
         <button

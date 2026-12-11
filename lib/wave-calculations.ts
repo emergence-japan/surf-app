@@ -1,4 +1,4 @@
-import type { BoardType, QualityLevel, QualityFactor } from './types';
+import type { BoardType, QualityFactor } from './types';
 import type { BayGeometry, BreakProfile } from './surf-points';
 
 // 16方位の定数
@@ -208,115 +208,6 @@ export function getWaveBaseScore(height: number | null | undefined, boardType: B
   return { score: 2, label: '頭オーバー', range: '2.5m+' };
 }
 
-// ボード種別ごとのグレード上限
-function getHeightCap(height: number, boardType: BoardType): QualityLevel {
-  if (boardType === 'long') {
-    if (height < 0.3) return 'C';
-    if (height < 0.5) return 'B';
-    if (height < 0.8) return 'A';
-    return 'S';
-  }
-  // short
-  if (height < 0.3) return 'C';
-  if (height < 0.5) return 'C';
-  if (height < 0.8) return 'B';
-  if (height < 1.0) return 'A';
-  return 'S';
-}
-
-const QUALITY_RANK: Record<QualityLevel, number> = { S: 5, A: 4, B: 3, C: 2, D: 1 };
-
-function applyCap(grade: QualityLevel, cap: QualityLevel): QualityLevel {
-  return QUALITY_RANK[grade] > QUALITY_RANK[cap] ? cap : grade;
-}
-
-// 風の影響を判定
-// diff: ビーチ向きと風向きの方位インデックス差（0=真オンショア、8=真オフショア）
-export function getWindEffect(beachFacing: string, windDir: string, windSpeed: number): number {
-  if (!beachFacing || !windDir || windDir === '-') return 0;
-
-  const beachIdx = DIRS.indexOf(beachFacing as Dir);
-  const windIdx = DIRS.indexOf(windDir as Dir);
-
-  if (beachIdx === -1 || windIdx === -1) return 0;
-
-  let diff = Math.abs(beachIdx - windIdx);
-  if (diff > 8) diff = 16 - diff;
-
-  // 8 m/s 超の強風はどの方向でもサーフィンに向かない
-  if (windSpeed > 8) {
-    if (diff >= 6) return -1;
-    if (diff >= 3) return -2;
-    return -3;
-  }
-
-  // オフショア（135°〜180°: diff 6〜8）
-  if (diff >= 6) return 1;
-
-  // サイドショア（67.5°〜112.5°: diff 3〜5）
-  if (diff >= 3) {
-    return windSpeed > 5 ? -1 : 0;
-  }
-
-  // オンショア（0°〜45°: diff 0〜2）
-  if (windSpeed > 5) return -2;
-  if (windSpeed > 3) return -1;
-  return 0;
-}
-
-// 最終的なQualityを決定
-export function calculateQuality(
-  baseScore: number,
-  windEffect: number,
-  isBestSwell: boolean,
-  effectiveHeight: number,
-  period: number,
-  isSwellDominant?: boolean,  // スウェル成分が風波より支配的か
-  tideScoreEffect?: number,   // 潮汐フェーズによる補正スコア
-  boardType: BoardType = 'short',
-  breakProfile?: BreakProfile
-): QualityLevel {
-  // フラットは方向・風に関わらず問答無用でD
-  if (effectiveHeight < 0.2) return 'D';
-
-  let finalScore = baseScore + windEffect;
-
-  // 波の質ペナルティ: ボード種別で短周期の閾値が異なる
-  // ロングは弱い波でも乗れるので閾値が緩い
-  const shortPeriodThreshold = boardType === 'long' ? 5 : 6;
-  const isShortPeriod = period > 0 && period <= shortPeriodThreshold;
-  if (isShortPeriod || isSwellDominant === false) finalScore -= 1;
-
-  if (
-    breakProfile?.idealPeriodMin !== undefined
-    && breakProfile.shortPeriodPenalty !== undefined
-    && period > 0
-    && period < breakProfile.idealPeriodMin
-  ) {
-    finalScore -= breakProfile.shortPeriodPenalty;
-  }
-
-  if (isSwellDominant === false && breakProfile?.windWavePenalty !== undefined) {
-    finalScore -= breakProfile.windWavePenalty;
-  }
-
-  // 潮汐フェーズ補正（プラス・マイナスとも反映）
-  if (tideScoreEffect !== undefined) finalScore += tideScoreEffect;
-
-  // BESTボーナス
-  if (isBestSwell && baseScore >= 2) finalScore += 1;
-
-  let grade: QualityLevel;
-  if (finalScore >= 5) grade = 'S';
-  else if (finalScore >= 4) grade = 'A';
-  else if (finalScore >= 3) grade = 'B';
-  else if (finalScore >= 2) grade = 'C';
-  else grade = 'D';
-
-  // 波サイズによる上限キャップ（ボード種別で変動）
-  return applyCap(grade, getHeightCap(effectiveHeight, boardType));
-}
-
 /**
  * 評価の内訳（QualityFactor[]）から、ユーザー向けの一言結論を組み立てる。
  * 「サイズはあるが、短周期の風波で大きく減点」のように、
@@ -349,90 +240,9 @@ export function summarizeQualityFactors(factors: QualityFactor[]): string {
 
   // 減点が主役
   const base = topPositive ? `${topPositive.label}はあるものの、` : '';
-  const heavy = totalNegative <= -2 ? '大きく' : '';
+  // delta は100点スケール。30点以上の減点を「大きく」とする
+  const heavy = totalNegative <= -30 ? '大きく' : '';
   return `${base}${topNegative.label}で${heavy}評価が下がっています。`;
-}
-
-/**
- * calculateQuality と同じ計算手順で「評価の内訳」を返す。
- * UIで「なぜこの評価か」を説明するための要因リストを生成する。
- *
- * 重要: ここの加点・減点の条件と値は calculateQuality と完全に一致させること。
- * 片方だけ変更すると表示とスコアがズレる。
- */
-export function explainQuality(
-  baseScore: number,
-  windEffect: number,
-  isBestSwell: boolean,
-  effectiveHeight: number,
-  period: number,
-  isSwellDominant?: boolean,
-  tideScoreEffect?: number,
-  boardType: BoardType = 'short',
-  breakProfile?: BreakProfile,
-  tidePhaseLabel?: string,  // '満潮' / '干潮' / '上げ潮' / '下げ潮' など（表示用）
-): QualityFactor[] {
-  const factors: QualityFactor[] = [];
-
-  // フラットは問答無用でD（理由もそれだけ）
-  if (effectiveHeight < 0.2) {
-    return [{ label: 'ほぼフラット', delta: 0 }];
-  }
-
-  // ベース: 波サイズ
-  const base = getWaveBaseScore(effectiveHeight, boardType);
-  factors.push({ label: `${base.label}のサイズ`, delta: baseScore });
-
-  // 風の影響
-  if (windEffect !== 0) {
-    let windLabel: string;
-    if (windEffect > 0) windLabel = 'オフショア（面が整う）';
-    else if (windEffect === -1) windLabel = 'やや風で乱れ';
-    else if (windEffect === -2) windLabel = 'オンショアで波面が荒れ';
-    else windLabel = '強風で波面が荒れ'; // -3
-    factors.push({ label: windLabel, delta: windEffect });
-  }
-
-  // 短周期 / 風波支配のペナルティ
-  const shortPeriodThreshold = boardType === 'long' ? 5 : 6;
-  const isShortPeriod = period > 0 && period <= shortPeriodThreshold;
-  if (isShortPeriod || isSwellDominant === false) {
-    const label = isShortPeriod ? '短周期の風波' : '風波が優勢';
-    factors.push({ label, delta: -1 });
-  }
-
-  // breakProfile: 理想周期未満のペナルティ
-  if (
-    breakProfile?.idealPeriodMin !== undefined
-    && breakProfile.shortPeriodPenalty !== undefined
-    && breakProfile.shortPeriodPenalty !== 0
-    && period > 0
-    && period < breakProfile.idealPeriodMin
-  ) {
-    factors.push({ label: 'このポイントには周期が短い', delta: -breakProfile.shortPeriodPenalty });
-  }
-
-  // breakProfile: 風波ペナルティ
-  if (
-    isSwellDominant === false
-    && breakProfile?.windWavePenalty !== undefined
-    && breakProfile.windWavePenalty !== 0
-  ) {
-    factors.push({ label: 'うねりが弱く風波主体', delta: -breakProfile.windWavePenalty });
-  }
-
-  // 潮汐フェーズ補正
-  if (tideScoreEffect !== undefined && tideScoreEffect !== 0) {
-    const suffix = tidePhaseLabel ? `${tidePhaseLabel}` : '潮回り';
-    factors.push({ label: tideScoreEffect > 0 ? `${suffix}（好条件）` : `${suffix}（ワイド気味）`, delta: tideScoreEffect });
-  }
-
-  // BESTボーナス
-  if (isBestSwell && baseScore >= 2) {
-    factors.push({ label: 'ベストうねり', delta: 1 });
-  }
-
-  return factors;
 }
 
 /**
@@ -499,7 +309,7 @@ export const SHOALING_REFERENCE_PERIOD = 8;
  * - 8秒 → 1.00（従来のサイズ感を維持）
  * - 12秒 → 約1.18、15秒 → 約1.29
  * - 8秒未満は 1.0 に据え置き。短周期の弱さは既存の減点ロジック
- *   （calculateQuality の短周期ペナルティ、breakProfile.shortPeriodHeightFactor）
+ *   （surf-score の短周期ペナルティ、breakProfile.shortPeriodHeightFactor）
  *   が担っており、ここで下げると二重減点になる
  * - 上限 1.35（約17秒で頭打ち）
  */

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { degreesToDir, getWaveBaseScore, getWindEffect, calculateQuality, checkBestSwell } from '@/lib/wave-calculations';
+import { degreesToDir, getWaveBaseScore, checkBestSwell } from '@/lib/wave-calculations';
 import { computeTideHeight, computeTidePhase, getTideScoreEffect } from '@/lib/tide-predictor';
 
 // ensembleAvg はモジュール内部関数のため、同等ロジックを直接テスト
@@ -68,45 +68,6 @@ describe('getWaveBaseScore', () => {
     const result = getWaveBaseScore(null);
     expect(result.score).toBe(1);
     expect(result.label).toBe('-');
-  });
-});
-
-describe('getWindEffect', () => {
-  it('強いオフショアはプラス補正', () => {
-    expect(getWindEffect('N', 'S', 3)).toBe(1);
-  });
-
-  it('強いオンショアはマイナス補正', () => {
-    expect(getWindEffect('N', 'N', 6)).toBe(-2);
-  });
-
-  it('8m/s超の強風は方向問わず大きなペナルティ', () => {
-    expect(getWindEffect('N', 'S', 9)).toBe(-1);
-    expect(getWindEffect('N', 'N', 9)).toBe(-3);
-  });
-
-  it('風向き不明は0を返す', () => {
-    expect(getWindEffect('N', '-', 5)).toBe(0);
-  });
-});
-
-describe('calculateQuality', () => {
-  it('フラット（0.1m）は常にD', () => {
-    expect(calculateQuality(5, 1, true, 0.1, 10)).toBe('D');
-  });
-
-  it('高スコア+ベストスウェル+長周期でS', () => {
-    expect(calculateQuality(4, 1, true, 1.0, 10)).toBe('S');
-  });
-
-  it('スコア2はC', () => {
-    expect(calculateQuality(2, 0, false, 0.5, 8)).toBe('C');
-  });
-
-  it('潮汐補正がスコアに加算される', () => {
-    const withTide = calculateQuality(3, 0, false, 0.8, 8, false, 1);
-    const withoutTide = calculateQuality(3, 0, false, 0.8, 8, false, 0);
-    expect(withTide).not.toBe(withoutTide);
   });
 });
 

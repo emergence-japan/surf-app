@@ -64,6 +64,11 @@ export const kochiPoints: SurfPoint[] = [
     name: '高知 仁淀川河口',
     lat: 33.45993141538984,
     lon: 133.48098450723376,
+    // ビーチ座標だと gwam の粗い格子が陸混じりセルに吸着し、隣の外洋セルの約半分
+    // （17日平均 0.67m 対 1.26m）を返す。真南へ約11kmずらして外洋セルで取得する。
+    // best_match 側は同じ沿岸格子のままなので、補正されるのは gwam の歪みだけ。
+    offshoreLat: 33.36,
+    offshoreLon: 133.481,
     bestSwell: 'SE, SSE, ESE, S',
     note: '土佐市・いの町境。仁淀川河口の河口サンドバー。土佐湾に南東向きに開けた河口ポイント。南東〜南うねりに反応しやすい。',
     beachFacing: 'SE',

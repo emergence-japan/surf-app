@@ -20,23 +20,23 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F0F9FF] px-6">
+    <div className="min-h-screen flex items-center justify-center bg-paper px-6">
       <div className="text-center space-y-6 max-w-md w-full">
         <div className="flex justify-center">
-          <div className="bg-amber-100 p-5 rounded-full">
-            <AlertTriangle size={48} className="text-amber-500" />
+          <div className="bg-sun p-5 -rotate-6">
+            <AlertTriangle size={48} className="text-white" aria-hidden="true" />
           </div>
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-slate-900">
+          <h2 className="text-2xl font-black text-ink">
             エラーが発生しました
           </h2>
-          <p className="text-slate-500 text-sm leading-relaxed">
+          <p className="text-mute text-sm leading-relaxed">
             予期しないエラーが発生しました。しばらくしてから再度お試しください。
           </p>
           {error.digest && (
-            <p className="text-[11px] text-slate-400 font-mono">
+            <p className="text-[11px] text-mute font-mono">
               エラーID: {error.digest}
             </p>
           )}
@@ -45,16 +45,16 @@ export default function Error({
         <div className="flex gap-3 justify-center flex-wrap">
           <button
             onClick={reset}
-            className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-full font-medium hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/20"
+            className="inline-flex items-center gap-2 bg-ink text-card border-2 border-ink px-6 py-3 font-bold hover:bg-sun hover:border-sun transition-colors"
           >
-            <RefreshCw size={16} />
+            <RefreshCw size={16} aria-hidden="true" />
             再試行
           </button>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 bg-white text-slate-700 border border-slate-200 px-6 py-3 rounded-full font-medium hover:bg-slate-50 transition-all"
+            className="inline-flex items-center gap-2 bg-card text-ink border-2 border-ink px-6 py-3 font-bold hover:bg-ink hover:text-card transition-colors"
           >
-            <Home size={16} />
+            <Home size={16} aria-hidden="true" />
             トップへ
           </Link>
         </div>

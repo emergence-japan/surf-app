@@ -19,29 +19,29 @@ export default function TideChart({ data }: TideChartProps) {
       <AreaChart data={data} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
         <defs>
           <linearGradient id="tideGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%"  stopColor="#06b6d4" stopOpacity={0.3} />
-            <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
+            <stop offset="5%"  stopColor="var(--teal)" stopOpacity={0.3} />
+            <stop offset="95%" stopColor="var(--teal)" stopOpacity={0} />
           </linearGradient>
         </defs>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E5E5" />
+        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--line)" />
         <XAxis
           dataKey="time"
-          tick={{ fontSize: 10, fill: '#9E9EA0' }}
+          tick={{ fontSize: 10, fill: 'var(--mute)' }}
           axisLine={false}
           tickLine={false}
           interval={5}
         />
         <YAxis
           domain={[domainMin, domainMax]}
-          tick={{ fontSize: 10, fill: '#9E9EA0' }}
+          tick={{ fontSize: 10, fill: 'var(--mute)' }}
           axisLine={false}
           tickLine={false}
         />
-        <ReferenceLine y={0} stroke="#CACACB" strokeDasharray="3 3" />
+        <ReferenceLine y={0} stroke="var(--ink)" strokeDasharray="3 3" />
         <Area
           type="monotone"
           dataKey="height"
-          stroke="#06b6d4"
+          stroke="var(--teal)"
           strokeWidth={2}
           fill="url(#tideGrad)"
           dot={false}

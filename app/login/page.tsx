@@ -22,20 +22,19 @@ export default async function LoginPage({
   if (data.user) redirect(dest);
 
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-paper">
       <Header />
       <div className="max-w-md mx-auto px-4 md:px-6 py-12">
         <h1
-          className="text-[#0d1b2a] uppercase mb-2"
-          style={{ fontFamily: "'Barlow Condensed', Helvetica, Arial, sans-serif", fontWeight: 700, fontSize: 38, lineHeight: 1 }}
+          className="text-ink font-bold mb-2 text-[30px] leading-tight"
         >
           ようこそ
         </h1>
-        <p className="text-[14px] text-[#707072] mb-8">
+        <p className="text-[14px] text-mute mb-8">
           ログインすると、お気に入りスポットを登録できます。
         </p>
 
-        <div className="rounded-2xl border border-[#E5E5E5] p-6">
+        <div className="panel p-6">
           <LoginForm next={dest} />
         </div>
       </div>
