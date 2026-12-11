@@ -1,47 +1,56 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Shrikhand&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Wave Forecast — Nike × Surf palette */
-  --ocean-ink:    #0d1b2a;
-  --white:        #ffffff;
-  --snow:         #fafafa;
-  --gray-100:     #f5f5f5;
-  --gray-200:     #e5e5e5;
-  --gray-300:     #cacacb;
-  --gray-500:     #707072;
-  --gray-600:     #4b4b4d;
-  --cyan-500:     #06b6d4;
-  --cyan-600:     #0891b2;
-  --cyan-100:     #cffafe;
-  --cyan-text:    #164e63;
+  /* SWELL — Surf Shop Print palette (see DESIGN.md) */
+  --paper:        #f1e4c8; /* sand-colored page */
+  --card:         #fbf3e0; /* lighter print stock for panels */
+  --ink:          #1f3b3a; /* deep teal-black text and 2px outlines */
+  --mute:         #6f6a55;
+  --line:         #d9ccac;
+  --sun:          #df5328; /* faded orange: high score, primary action */
+  --sun-deep:     #b93f1a; /* orange as text on paper */
+  --mustard:      #e0a22b; /* mid score */
+  --mustard-deep: #8a6100; /* mustard as text on paper */
+  --teal:         #1f7a78; /* water, links, focus */
+  --fade:         #c2b798; /* low score, inactive marks */
 
-  --background:        var(--white);
-  --foreground:        var(--ocean-ink);
-  --card:              var(--white);
-  --card-foreground:   var(--ocean-ink);
-  --primary:           var(--cyan-500);
-  --primary-foreground: var(--white);
-  --secondary:         var(--gray-100);
-  --secondary-foreground: var(--ocean-ink);
-  --muted:             var(--gray-100);
-  --muted-foreground:  var(--gray-500);
-  --accent:            var(--cyan-500);
-  --accent-foreground: var(--white);
-  --destructive:       #d30005;
-  --border:            var(--gray-300);
-  --input:             var(--gray-100);
-  --ring:              rgba(6,182,212,0.4);
-  --radius:            0.75rem;
+  --background:        var(--paper);
+  --foreground:        var(--ink);
+  --card-foreground:   var(--ink);
+  --primary:           var(--sun);
+  --primary-foreground: var(--card);
+  --secondary:         var(--paper);
+  --secondary-foreground: var(--ink);
+  --muted:             var(--paper);
+  --muted-foreground:  var(--mute);
+  --accent:            var(--teal);
+  --accent-foreground: var(--card);
+  --destructive:       #b3261e;
+  --border:            var(--line);
+  --input:             var(--card);
+  --ring:              rgba(31,122,120,0.5);
+  --radius:            0.375rem;
 }
 
 @theme inline {
-  --font-display: 'Barlow Condensed', Helvetica, Arial, sans-serif;
-  --font-sans:    'Inter', -apple-system, Helvetica, Arial, sans-serif;
+  --font-display: 'Shrikhand', 'Zen Kaku Gothic New', serif;
+  --font-sans:    'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', system-ui, sans-serif;
   --font-mono:    'Geist Mono', monospace;
+
+  --color-paper:        var(--paper);
+  --color-ink:          var(--ink);
+  --color-mute:         var(--mute);
+  --color-line:         var(--line);
+  --color-sun:          var(--sun);
+  --color-sun-deep:     var(--sun-deep);
+  --color-mustard:      var(--mustard);
+  --color-mustard-deep: var(--mustard-deep);
+  --color-teal:         var(--teal);
+  --color-fade:         var(--fade);
 
   --color-background:        var(--background);
   --color-foreground:        var(--foreground);
@@ -59,9 +68,9 @@
   --color-border:            var(--border);
   --color-input:             var(--input);
   --color-ring:              var(--ring);
-  --radius-sm:  calc(var(--radius) - 4px);
-  --radius-md:  calc(var(--radius) - 2px);
-  --radius-lg:  var(--radius);
+  --radius-sm:  calc(var(--radius) - 2px);
+  --radius-md:  var(--radius);
+  --radius-lg:  calc(var(--radius) + 2px);
   --radius-xl:  calc(var(--radius) + 4px);
 }
 
@@ -72,82 +81,109 @@
   }
   body {
     font-family: var(--font-sans);
-    background-color: var(--white);
-    color: var(--ocean-ink);
+    background-color: var(--paper);
+    color: var(--ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  :where(a, button, input, select):focus-visible {
+    outline: 3px solid var(--teal);
+    outline-offset: 3px;
+  }
+  button:not(:disabled) { cursor: pointer; }
 }
 
 @layer components {
-  /* Display headline — Barlow Condensed, Nike-style */
-  .display-heading {
+  .skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 100;
+    padding: 12px 20px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--ink);
+    transform: translateY(-160%);
+  }
+  .skip-link:focus { transform: translateY(0); }
+
+  /* Printed panel: lighter stock with a 2px ink outline */
+  .panel {
+    background: var(--card);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+  }
+
+  /* Three faded stripes — the brand mark of the print direction */
+  .stripes {
+    height: 14px;
+    background: linear-gradient(var(--sun) 0 33.3%, var(--mustard) 33.3% 66.6%, var(--teal) 66.6%);
+  }
+
+  /* Score numerals */
+  .num {
     font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .eyebrow {
+    font-size: 11px;
     font-weight: 700;
-    line-height: 0.90;
-    text-transform: uppercase;
-    letter-spacing: -0.01em;
+    letter-spacing: 0.14em;
+    color: var(--mute);
   }
 
-  /* Flat pill button — cyan primary */
-  .btn-primary {
-    background: var(--cyan-500);
-    color: var(--white);
-    border-radius: 30px;
-    padding: 12px 28px;
-    font-family: var(--font-sans);
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border: none;
-    cursor: pointer;
-    transition: background 200ms ease;
-  }
-  .btn-primary:hover { background: var(--cyan-600); }
-
-  /* Dark pill button */
-  .btn-dark {
-    background: var(--ocean-ink);
-    color: var(--white);
-    border-radius: 30px;
-    padding: 12px 28px;
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border: none;
-    cursor: pointer;
-    transition: background 200ms ease;
-  }
-  .btn-dark:hover { background: var(--gray-500); }
-
-  /* Flat spot card — border only, no shadow */
-  .spot-card {
-    background: var(--white);
-    border: 1px solid var(--gray-300);
-    border-radius: 12px;
-    overflow: hidden;
-    transition: border-color 200ms ease;
-    cursor: pointer;
-  }
-  .spot-card:hover { border-color: var(--gray-500); }
-
-  /* Search pill input */
-  .search-input {
-    background: var(--gray-100);
-    border: 1px solid transparent;
-    border-radius: 30px;
-    padding: 12px 16px 12px 48px;
-    font-size: 16px;
-    font-family: var(--font-sans);
+  .forecast-search {
     width: 100%;
-    outline: none;
-    transition: border-color 200ms ease, box-shadow 200ms ease;
+    min-height: 48px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--card);
+    padding: 10px 16px 10px 44px;
+    color: var(--ink);
+    font-size: 16px;
   }
-  .search-input:focus {
-    border-color: var(--cyan-500);
-    box-shadow: 0 0 0 3px rgba(6,182,212,0.15);
+  .forecast-search::placeholder { color: var(--mute); }
+
+  .forecast-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 48px 24px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--card);
+    text-align: center;
   }
-  .search-input::placeholder { color: var(--gray-500); }
+
+  .btn-primary,
+  .btn-dark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    padding: 10px 24px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease;
+  }
+  .btn-primary { background: var(--sun); color: var(--card); }
+  .btn-primary:hover { background: var(--sun-deep); }
+  .btn-dark { background: var(--ink); color: var(--card); }
+  .btn-dark:hover { background: var(--teal); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

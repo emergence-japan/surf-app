@@ -1,114 +1,138 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Menu, X } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Menu, X, Heart, MapPin } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useBoardType } from '@/context/board-type-context';
 import AuthStatus from '@/components/auth/auth-status';
 
+// 3色ストライプの上に波が1本。印刷物のスタンプのようなロゴ。
 function SwellLogo() {
   return (
-    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="36" height="36" rx="10" fill="#0d1b2a" />
-      <path
-        d="M4 22 Q8 16 12 22 Q16 28 20 22 Q24 16 28 22 Q30 25 32 22"
-        stroke="#06b6d4" strokeWidth="2.2" strokeLinecap="round" fill="none"
-      />
-      <path
-        d="M4 17 Q8 11 12 17 Q16 23 20 17 Q24 11 28 17 Q30 20 32 17"
-        stroke="white" strokeWidth="1.4" strokeLinecap="round" fill="none" opacity="0.35"
-      />
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="1" y="1" width="34" height="34" rx="5" fill="var(--card)" stroke="var(--ink)" strokeWidth="2" />
+      <rect x="2" y="21" width="32" height="4" fill="var(--sun)" />
+      <rect x="2" y="25" width="32" height="4" fill="var(--mustard)" />
+      <rect x="2" y="29" width="32" height="5" fill="var(--teal)" />
+      <path d="M5 16 Q9 9 13 16 Q17 23 21 16 Q25 9 29 16" stroke="var(--ink)" strokeWidth="2.4" strokeLinecap="round" fill="none" />
     </svg>
   );
 }
 
 function BoardToggle() {
   const { boardType, setBoardType } = useBoardType();
+  const options = [
+    { value: 'short', label: 'ショート' },
+    { value: 'long', label: 'ロング' },
+  ] as const;
   return (
-    <div className="inline-flex items-center bg-[#F5F5F5] rounded-full p-0.5 shrink-0">
-      <button
-        onClick={() => setBoardType('short')}
-        className={`px-2.5 py-1 text-[10px] font-bold rounded-full transition-colors whitespace-nowrap ${
-          boardType === 'short' ? 'bg-[#0d1b2a] text-white' : 'text-[#707072]'
-        }`}
-        aria-pressed={boardType === 'short'}
-      >
-        ショート
-      </button>
-      <button
-        onClick={() => setBoardType('long')}
-        className={`px-2.5 py-1 text-[10px] font-bold rounded-full transition-colors whitespace-nowrap ${
-          boardType === 'long' ? 'bg-[#0d1b2a] text-white' : 'text-[#707072]'
-        }`}
-        aria-pressed={boardType === 'long'}
-      >
-        ロング
-      </button>
+    <div role="group" aria-label="点数に使うボードタイプ" className="inline-flex shrink-0 overflow-hidden rounded-md border-2 border-ink">
+      {options.map(option => (
+        <button
+          key={option.value}
+          onClick={() => setBoardType(option.value)}
+          aria-pressed={boardType === option.value}
+          className={`min-h-10 px-3 text-xs font-bold whitespace-nowrap transition-colors ${
+            boardType === option.value ? 'bg-ink text-card' : 'bg-card text-ink hover:bg-paper'
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }
 
+const NAV_LINKS = [
+  { href: '/', label: 'スポット一覧', Icon: MapPin },
+  { href: '/favorites', label: 'お気に入り', Icon: Heart },
+] as const;
+
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const pathname = usePathname();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    if (!isMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) setIsMenuOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [isMenuOpen]);
 
   return (
-    <header className={`sticky top-0 z-50 transition-all duration-300 ${
-      scrolled ? 'bg-white/90 backdrop-blur-md border-b border-[#E5E5E5]' : 'bg-white'
-    }`}>
-      <div className="max-w-2xl mx-auto px-4 md:px-6">
-        <div className="flex items-center justify-between h-14">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 min-w-0">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-50 border-b-2 border-ink bg-paper"
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsMenuOpen(false);
+      }}
+    >
+      <div className="relative mx-auto max-w-5xl px-4 sm:px-6">
+        <div className="flex h-16 items-center justify-between gap-2">
+          <Link href="/" aria-label="SWELL ホーム" className="flex shrink-0 items-center gap-2">
             <SwellLogo />
-            <p
-              className="text-[#0d1b2a] leading-none whitespace-nowrap"
-              style={{ fontFamily: "'Barlow Condensed', Helvetica, Arial, sans-serif", fontWeight: 700, fontSize: 20, letterSpacing: '-0.01em' }}
-            >
-              SWELL<span className="text-[#06b6d4]">.</span>
-            </p>
+            <span className="num hidden text-[22px] text-ink min-[360px]:block">Swell</span>
           </Link>
 
-          {/* Right: board toggle + menu */}
+          <nav aria-label="メインナビゲーション" className="hidden items-center gap-1 md:flex">
+            {NAV_LINKS.map(({ href, label, Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={pathname === href ? 'page' : undefined}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-bold transition-colors ${
+                  pathname === href ? 'bg-ink text-card' : 'text-ink hover:bg-card'
+                }`}
+              >
+                <Icon size={16} aria-hidden="true" /> {label}
+              </Link>
+            ))}
+          </nav>
+
           <div className="flex items-center gap-2">
             <BoardToggle />
             <button
               onClick={() => setIsMenuOpen(v => !v)}
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-[#707072] hover:bg-[#F5F5F5] transition-colors"
-              aria-label="Toggle menu"
+              ref={menuButton}
+              className="flex h-11 w-11 items-center justify-center rounded-md text-ink transition-colors hover:bg-card"
+              aria-label={isMenuOpen ? 'メニューを閉じる' : 'メニューを開く'}
+              aria-expanded={isMenuOpen}
+              aria-controls="header-menu"
             >
               {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
 
-        {/* Mobile dropdown */}
         {isMenuOpen && (
-          <div className="border-t border-[#E5E5E5] py-3 flex flex-col gap-1">
-            <Link href="/" onClick={() => setIsMenuOpen(false)}
-              className="text-[13px] font-medium text-[#0d1b2a] hover:text-[#06b6d4] px-2 py-2 rounded-lg hover:bg-[#F5F5F5] transition-colors">
-              スポット一覧
-            </Link>
-            <Link href="/favorites" onClick={() => setIsMenuOpen(false)}
-              className="text-[13px] font-medium text-[#0d1b2a] hover:text-[#06b6d4] px-2 py-2 rounded-lg hover:bg-[#F5F5F5] transition-colors">
-              お気に入り
-            </Link>
-            <Link href="#" onClick={() => setIsMenuOpen(false)}
-              className="text-[13px] font-medium text-[#707072] hover:text-[#06b6d4] px-2 py-2 rounded-lg hover:bg-[#F5F5F5] transition-colors">
-              うねりマップ
-            </Link>
-            <Link href="#" onClick={() => setIsMenuOpen(false)}
-              className="text-[13px] font-medium text-[#707072] hover:text-[#06b6d4] px-2 py-2 rounded-lg hover:bg-[#F5F5F5] transition-colors">
-              アラート設定
-            </Link>
-            <AuthStatus onNavigate={() => setIsMenuOpen(false)} />
-          </div>
+          <nav id="header-menu" aria-label="アカウントとナビゲーション" className="panel absolute right-4 top-[60px] w-64 p-2 sm:right-6">
+            {NAV_LINKS.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setIsMenuOpen(false)}
+                className="flex min-h-11 items-center rounded-md px-3 text-sm font-bold text-ink transition-colors hover:bg-paper"
+              >
+                {label}
+              </Link>
+            ))}
+            <div className="mt-2 flex flex-col border-t border-line pt-2"><AuthStatus onNavigate={() => setIsMenuOpen(false)} /></div>
+          </nav>
         )}
       </div>
     </header>

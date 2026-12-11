@@ -50,13 +50,13 @@ export default function LockedOverlay({
 function UnlockCard({ meter }: { meter: DailyViewMeter }) {
   const remaining = meter.remaining ?? FREE_DAILY_VIEW_LIMIT;
   return (
-    <div className="w-full max-w-sm rounded-2xl bg-white/95 backdrop-blur-sm shadow-xl border border-[#E5E5E5] p-6 text-center">
-      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#0d1b2a]">
-        <Eye size={20} className="text-white" />
+    <div className="w-full max-w-sm rounded-md bg-card backdrop-blur-sm border-2 border-ink p-6 text-center">
+      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-ink">
+        <Eye size={20} className="text-card" />
       </div>
-      <p className="text-[16px] font-bold text-[#0d1b2a] mb-1">このスポットの詳細予報を見る</p>
-      <p className="text-[13px] leading-relaxed text-[#707072] mb-5">
-        無料プランは1日<span className="font-semibold text-[#0d1b2a]">{FREE_DAILY_VIEW_LIMIT}スポット</span>まで詳細を見られます。
+      <p className="text-[16px] font-bold text-ink mb-1">このスポットの詳細予報を見る</p>
+      <p className="text-[13px] leading-relaxed text-mute mb-5">
+        無料プランは1日<span className="font-semibold text-ink">{FREE_DAILY_VIEW_LIMIT}スポット</span>まで詳細を見られます。
       </p>
       <button
         type="button"
@@ -73,16 +73,16 @@ function UnlockCard({ meter }: { meter: DailyViewMeter }) {
 // 当日の枠切れ: 課金導線（無制限プラン）を出す。
 function LimitWall({ spotId }: { spotId: string }) {
   return (
-    <div className="w-full max-w-sm rounded-2xl bg-white/95 backdrop-blur-sm shadow-xl border border-[#E5E5E5] p-6 text-center">
-      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#0d1b2a]">
-        <Lock size={20} className="text-white" />
+    <div className="w-full max-w-sm rounded-md bg-card backdrop-blur-sm border-2 border-ink p-6 text-center">
+      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-ink">
+        <Lock size={20} className="text-card" />
       </div>
-      <p className="text-[16px] font-bold text-[#0d1b2a] mb-1">今日の無料閲覧は使い切りました</p>
-      <p className="text-[13px] leading-relaxed text-[#707072] mb-5">
+      <p className="text-[16px] font-bold text-ink mb-1">今日の無料閲覧は使い切りました</p>
+      <p className="text-[13px] leading-relaxed text-mute mb-5">
         無料プランは1日{FREE_DAILY_VIEW_LIMIT}スポットまでです。
         日付が変わるとまた{FREE_DAILY_VIEW_LIMIT}スポット見られます。
         <br />
-        <span className="text-[#06b6d4] font-medium">まもなく無制限プランを提供予定です。</span>
+        <span className="text-teal font-medium">まもなく無制限プランを提供予定です。</span>
       </p>
       <Link
         href={`/login?next=/point/${spotId}`}

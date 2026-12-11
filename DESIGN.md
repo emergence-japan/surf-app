@@ -1,158 +1,66 @@
-# Design System — Wave Forecast App
-## Inspired by Nike × Surf
+# Design System — SWELL
+## Surf Shop Print
 
-Adapted from the Nike Podium CDS. Monochromatic white-first canvas where
-ocean photography and wave-quality color do all the expressive work.
-Nike Black → replaced with Ocean Ink for text. Nike Red accent → Ocean Cyan.
+70年代サーフショップの印刷物（ポスター・ステッカー・値札）を下敷きにした方向。
+砂色の紙、2pxの濃いインクの枠線、色あせた3色ストライプ、太い斜体の数字。
+写真には頼らず、点数とサイズアイコンを主役にする。
 
----
-
-## 1. Visual Theme & Atmosphere
-
-Clean white canvas (`#FFFFFF`, `#FAFAFA`) with deep ocean-ink text (`#0d1b2a`).
-The UI stays achromatic so hero surf photography and wave-quality badges
-(Cyan A/B, Amber S, Slate C/D) carry all the color energy.
-
-Full-bleed hero photography with no border radius. Pill buttons (30px).
-Flat elevation — no card shadows, depth through grey surface shifts only.
-Massive uppercase display headlines (clamp 48–80px, line-height 0.90) punching
-through hero images like a wave report on a beach sign.
-
-**Key Characteristics:**
-- White canvas (`#FFFFFF`) + ocean-ink text (`#0d1b2a`)
-- Ocean Cyan (`#06b6d4`) as the sole UI accent — CTAs, active states, links
-- Barlow Condensed (Google Fonts) for display headlines — condensed, athletic
-- Inter (Google Fonts) for all body / UI text
-- Full-bleed hero photography, no border radius on images
-- Pill buttons (30px radius), flat cards (0 shadow, 1px border `#CACACB`)
-- 8px spacing grid, mobile-first responsive
+トークンは `app/globals.css` の `:root` が正。ここは考え方の説明。
 
 ---
 
-## 2. Color Palette
+## 1. 主役は2つ
 
-### Primary
-- **Ocean Ink** (`#0d1b2a`): Primary text, headings, nav. Deep navy-black.
-- **White** (`#FFFFFF`): Page background, card surface, button text on dark.
+- **100点表記** — コンディションは 0〜100 点で示す（`lib/surf-score.ts`）。点数の横に必ず一言を添える。
+  - 80〜100 最高 / 60〜79 良い / 40〜59 普通 / 20〜39 いまひとつ / 0〜19 厳しい
+  - 詳細ページ先頭の結論: 「いま、入りどき」「入って損なし」「できなくはない」「期待はうすめ」「今日は見送り」
+- **サイズアイコン** — 人の横に波を描き、波のてっぺんが体のどこに来るかで見せる（`components/size-icon.tsx`）。
+  メートル表記は補助（「およそ 0.9 m」）。
 
-### Surfaces
-- **Snow** (`#FAFAFA`): Section backgrounds, subtle surface tint.
-- **Light Gray** (`#F5F5F5`): Search input fill, skeleton placeholder.
-- **Hover Gray** (`#E5E5E5`): Hover backgrounds, disabled fills.
-- **Border** (`#CACACB`): Card borders, input borders, dividers.
+S〜D のランクは画面に出さない（内部の互換用に `quality` は残っている）。
 
-### Text
-- **Primary** (`#0d1b2a`): Headings, nav, card titles.
-- **Secondary** (`#707072`): Metadata, captions, muted labels.
-- **Disabled** (`#9E9EA0`): Inactive elements.
+## 2. Color
 
-### Accent — Ocean Cyan
-- **Cyan 500** (`#06b6d4`): Primary CTA background, active badge highlight.
-- **Cyan 600** (`#0891b2`): Hover state on cyan buttons.
-- **Cyan 100** (`#cffafe`): Subtle cyan surface for badge backgrounds.
-- **Cyan Text** (`#164e63`): Text on cyan-tinted surfaces.
+| Token | 値 | 用途 |
+|-------|----|------|
+| `--paper` | `#f1e4c8` | ページ地（砂色の紙） |
+| `--card` | `#fbf3e0` | パネル地 |
+| `--ink` | `#1f3b3a` | 文字、2px 枠線、選択中のボタン |
+| `--mute` | `#6f6a55` | 補足文字 |
+| `--line` | `#d9ccac` | 区切り線 |
+| `--sun` / `--sun-deep` | `#df5328` / `#b93f1a` | 60点以上、主ボタン、減点。deep は文字用 |
+| `--mustard` / `--mustard-deep` | `#e0a22b` / `#8a6100` | 40〜59点。deep は文字用 |
+| `--teal` | `#1f7a78` | 波、リンク、加点、フォーカス |
+| `--fade` | `#c2b798` | 39点以下、非アクティブ |
 
-### Wave Quality Badges
-- **S · EPIC**: `from-amber-400 to-orange-500` — warm gold
-- **A · GREAT**: `from-cyan-500 to-sky-400` — ocean cyan
-- **B · GOOD**: `from-emerald-500 to-teal-400` — sea green
-- **C · FAIR**: `from-slate-400 to-slate-500` — grey
-- **D · POOR**: `from-slate-300 to-slate-400` — light grey
+点数の色は `scoreTone()`（`components/score.tsx`）から取る。塗りは明るい色、文字は `-deep` を使う
+（紙色の上で読めるコントラストを確保するため）。
 
-### Semantic
-- **Error** (`#D30005`): Errors, critical alerts.
-- **Success** (`#007D48`): Positive states.
-- **Warning** (`#FEDF35`): Attention banners.
-- **Focus Ring** (`rgba(6,182,212,0.5)`): Keyboard focus — cyan tint.
+## 3. Type
 
----
+- **数字（点数）**: Shrikhand — `.num` クラス。点数とロゴ以外には使わない。
+- **それ以外すべて**: Zen Kaku Gothic New（400 / 500 / 700）。見出しは 700。
+- 英字の小見出しは `.eyebrow`（11px、字間 0.14em）。
 
-## 3. Typography
+## 4. Shape
 
-### Fonts (Google Fonts)
-- **Display**: `Barlow Condensed`, weight 700–800, uppercase — hero headlines
-- **Body / UI**: `Inter`, weight 400/500 — all UI text
+- パネルは `.panel`（`--card` 地 + 2px `--ink` 枠 + 角丸 6px）。影は使わない。
+- 主要なパネルの上端に `.stripes`（オレンジ / マスタード / ティールの3本線）。1画面に1〜2か所まで。
+- ボタンは角丸 6px + 2px 枠。選択中は `--ink` 地に `--card` 文字。主ボタンは `.btn-primary`（オレンジ）、副は `.btn-dark`。
+- 棒グラフは角丸なし。色は点数帯。
 
-### Scale
-| Role | Size | Weight | Line Height | Notes |
-|------|------|--------|-------------|-------|
-| Display Hero | clamp(48px,8vw,80px) | 700 | 0.90 | Barlow Condensed, uppercase |
-| Heading 1 | 32px | 600 | 1.20 | Inter, section titles |
-| Heading 2 | 24px | 600 | 1.20 | Inter, card group titles |
-| Card Title | 18px | 500 | 1.40 | Inter, spot names |
-| Body | 16px | 400 | 1.75 | Inter, descriptions |
-| Caption | 14px | 500 | 1.50 | Inter, metadata, stats |
-| Small | 12px | 500 | 1.50 | Inter, badges, counts |
-| Micro | 11px | 700 | 1.00 | Inter, uppercase badge labels |
+## 5. 画面の順番（詳細ページ）
 
----
+1. 今の結論（点数リング・一言・サイズアイコン）
+2. 点数の流れ（今日/明日の 5〜19時、ベスト時間帯）
+3. なぜこの点数か（加点・減点の内訳）
+4. くわしい数値（風・周期・潮など。各項目に一行の説明を付ける）
+5. 潮・波の高さのグラフ、3時間ごとの表
 
-## 4. Components
+## 6. Do / Don't
 
-### Buttons
-**Primary (Cyan)**
-- Background: `#06b6d4`, Text: `#FFFFFF`, radius: 30px, padding: 12px 24px
-- Hover: `#0891b2`
-
-**Primary (Dark)**
-- Background: `#0d1b2a`, Text: `#FFFFFF`, radius: 30px
-- Hover: `#707072`
-
-**Secondary (Outlined)**
-- Background: transparent, Border: 1.5px `#CACACB`, radius: 30px
-- Text: `#0d1b2a`, Hover border: `#707072`
-
-### Cards (Spot Cards)
-- Background: `#FFFFFF`
-- Border: 1px `#CACACB` — visible, flat
-- Border radius: 12px
-- Shadow: none
-- Top accent bar: 3px gradient per quality grade
-- Hover: border darkens to `#707072` (no lift)
-
-### Search Input
-- Background: `#F5F5F5`
-- Border radius: 30px (pill)
-- Padding: 12px 16px 12px 48px
-- Focus: border `#06b6d4`, focus ring `rgba(6,182,212,0.4)`
-
-### Hero Section
-- Full-bleed photography, no border radius
-- Dark gradient scrim bottom: `from-transparent to-white` for card section transition
-- Display headline uppercase Barlow Condensed over image
-
----
-
-## 5. Layout & Responsive
-
-### Breakpoints
-| Name | Width | Grid |
-|------|-------|------|
-| Mobile | <640px | 1 column, 16px padding |
-| Tablet | 640–1024px | 2 columns, 24px padding |
-| Desktop | >1024px | 3 columns, 48px padding |
-
-### Spacing (8px grid)
-4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 80px
-
-### Touch Targets
-- Minimum 44×44px
-- Card: full surface tappable
-
----
-
-## 6. Do's and Don'ts
-
-### Do
-- Keep UI achromatic (white, grays, ocean-ink) — let badges and photos be the color
-- Use Cyan only for primary CTAs and active states
-- Full-bleed hero photo, no border radius on images
-- Barlow Condensed uppercase for display only (≥ 32px)
-- Flat cards — no shadows
-
-### Don't
-- Don't add card box-shadows
-- Don't use Barlow Condensed below 32px
-- Don't add hover lift (-translate-y) on cards — border darkening only
-- Don't use colored backgrounds on UI elements (badges excepted)
-- Don't round hero photography
+- Do: 専門用語には一行の説明を添える（オフショア＝岸から海へ吹く風、など）
+- Do: タップ領域は 44px 以上、フォーカスは `--teal` の 3px アウトライン
+- Don't: 影・グラデーション・ガラス表現を足さない
+- Don't: Shrikhand を文章や見出しに使わない
+- Don't: 色だけで状態を伝えない（点数の数字と一言を必ず併記）

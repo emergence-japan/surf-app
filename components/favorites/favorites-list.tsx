@@ -16,7 +16,7 @@ export default function FavoritesList({ spotIds }: { spotIds: string[] }) {
     return (
       <div className="flex flex-col gap-2">
         {spotIds.slice(0, 3).map((id) => (
-          <div key={id} className="h-[64px] rounded-xl bg-[#F5F5F5] animate-pulse" />
+          <div key={id} className="h-[64px] rounded-md bg-card animate-pulse" />
         ))}
       </div>
     );
@@ -25,15 +25,15 @@ export default function FavoritesList({ spotIds }: { spotIds: string[] }) {
   if (spots.length === 0) {
     return (
       <div className="text-center py-16">
-        <p className="text-[#0d1b2a] font-semibold mb-2">まだお気に入りがありません</p>
-        <p className="text-[#707072] text-sm mb-6">スポットの詳細画面から★で登録できます。</p>
+        <p className="text-ink font-semibold mb-2">まだお気に入りがありません</p>
+        <p className="text-mute text-sm mb-6">スポットの詳細画面から★で登録できます。</p>
         <Link href="/" className="btn-dark inline-flex">スポットを探す</Link>
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border border-[#E5E5E5] flex flex-col gap-1 p-1.5 bg-[#FAFAFA]">
+    <div className="panel flex flex-col p-2">
       {spots.map((point) => (
         <SpotRow key={point.id} point={point} />
       ))}

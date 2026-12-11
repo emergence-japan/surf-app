@@ -9,12 +9,10 @@ import {
   applyBreakProfileHeightFactor,
   applyShoalingFactor,
   getWaveBaseScore,
-  getWindEffect,
-  calculateQuality,
-  explainQuality,
   checkBestSwell,
   generateConditionSummary,
 } from './wave-calculations';
+import { calculateSurfScore } from './surf-score';
 import type { TidePhase } from './tide-predictor';
 import type { SurfPointDetail } from './types';
 import { asJstTime, jstTimeMs } from './forecast-time';
@@ -179,17 +177,19 @@ function resolveCurrentConditions(windRes: WeatherResponse, waveRes: MarineRespo
   const swellDirStr = swellAnalysis ? degreesToDir(curSwellDir) : waveDirStr;
   const swellPeriod = curSwellPeriod ?? curPeriod;
   const isBestSwell = checkBestSwell(point.bestSwell, swellDirStr, swellPeriod) && waveBase.score >= 3 && windSpeedMs <= 5;
-  const windEffect = getWindEffect(point.beachFacing, windDirStr, windSpeedMs);
   const curTidePhase = computeTidePhase(Date.now(), point.tideStation);
   const curTideScoreEffect = getTideScoreEffect(curTidePhase, point.tidePreference, point.tideStation);
-  const finalQuality = calculateQuality(waveBase.score, windEffect, isBestSwell, effectiveHeight, curPeriod, swellAnalysis?.isSwellDominant, curTideScoreEffect, 'short', point.breakProfile);
-  const qualityFactors = explainQuality(waveBase.score, windEffect, isBestSwell, effectiveHeight, curPeriod, swellAnalysis?.isSwellDominant, curTideScoreEffect, 'short', point.breakProfile, TIDE_PHASE_LABEL[curTidePhase]);
+  const rated = calculateSurfScore({
+    effectiveHeight, period: curPeriod, windSpeed: windSpeedMs, windDir: windDirStr, windDirDeg: curWindDir,
+    beachFacing: point.beachFacing, isBestSwell, isSwellDominant: swellAnalysis?.isSwellDominant,
+    tideScoreEffect: curTideScoreEffect, tidePhaseLabel: TIDE_PHASE_LABEL[curTidePhase], breakProfile: point.breakProfile,
+  });
 
   return {
-    curWave, curWaveDir, curTemp, curVisibility, curCloudCover,
+    curWave, curWaveDir, curWindDir, curTemp, curVisibility, curCloudCover,
     curSwellDir, curSwellPeriod, windSpeedMs, windDirStr,
     swellAnalysis, effectiveHeight, waveBase, curPeriod, dominantDirStr,
-    isBestSwell, finalQuality, qualityFactors, curTideScoreEffect,
+    isBestSwell, finalQuality: rated.quality, score: rated.score, qualityFactors: rated.factors, curTideScoreEffect,
     tidePhaseLabel: TIDE_PHASE_LABEL[curTidePhase],
   };
 }
@@ -227,9 +227,14 @@ function buildHourlyData(waveRes: MarineResponse, windRes: WeatherResponse, poin
     const hSwellDirStr = hSwellAnalysis ? degreesToDir(hSwellDir?.[i]) : hWDirStr;
     const hSwellPer = hSwellPeriod?.[i] ?? hPeriod;
     const hIsBestSwell = checkBestSwell(point.bestSwell, hSwellDirStr, hSwellPer) && hWBase.score >= 3 && hWindSpdMs <= 5;
-    const hWindEffect = getWindEffect(point.beachFacing, hWindDirStr, hWindSpdMs);
     const tMs = jstTimeMs(time);
     const hTideScoreEffect = getTideScoreEffect(computeTidePhase(tMs, point.tideStation), point.tidePreference, point.tideStation);
+    const hWindDirDeg = hWindDir?.[i] ?? null;
+    const hRated = calculateSurfScore({
+      effectiveHeight: hEffectiveHeight, period: hPeriod, windSpeed: hWindSpdMs, windDir: hWindDirStr, windDirDeg: hWindDirDeg,
+      beachFacing: point.beachFacing, isBestSwell: hIsBestSwell, isSwellDominant: hSwellAnalysis?.isSwellDominant,
+      tideScoreEffect: hTideScoreEffect, breakProfile: point.breakProfile,
+    });
 
     return {
       time: asJstTime(time),
@@ -240,7 +245,9 @@ function buildHourlyData(waveRes: MarineResponse, windRes: WeatherResponse, poin
       period: hPeriod,
       windSpeed: hWindSpdMs,
       windDir: hWindDirStr,
-      quality: calculateQuality(hWBase.score, hWindEffect, hIsBestSwell, hEffectiveHeight, hPeriod, hSwellAnalysis?.isSwellDominant, hTideScoreEffect, 'short', point.breakProfile),
+      windDirDeg: hWindDirDeg ?? undefined,
+      quality: hRated.quality,
+      score: hRated.score,
       tide: computeTideHeight(tMs, point.tideStation),
       // swellHeight / windWaveHeight は砕波前の成分値（沖からビーチに届くうねりの量）。
       // waveHeight は砕波補正（shoaling）後の体感サイズなので、長周期時は成分の合成より大きくなる。
@@ -279,10 +286,12 @@ function buildDailyData(waveRes: MarineResponse, windRes: WeatherResponse, hourl
       windSpeedMax: dWindSpdMax / 3.6,
       windSpeed: best.windSpeed,
       windDir: best.windDir,
+      windDirDeg: best.windDirDeg,
       temperatureMax: dSST,
       temperatureMin: dSST,
       weatherCode: dWeatherCode,
       quality: best.quality,
+      score: best.score,
       period: best.period,
       isBestSwell: best.isBestSwell ?? false,
       isSwellDominant: best.isSwellDominant,
@@ -331,6 +340,7 @@ export async function fetchPointForecast(point: SurfPoint): Promise<SurfPointDet
     windDirection: cur.windDirStr,
     waveDirectionStr: cur.dominantDirStr,
     waveDirectionDeg: cur.curWaveDir ?? 0,
+    windDirectionDeg: cur.curWindDir ?? undefined,
     isBestSwell: cur.isBestSwell,
     beachFacing: point.beachFacing,
     breakProfile: point.breakProfile,
@@ -343,6 +353,7 @@ export async function fetchPointForecast(point: SurfPoint): Promise<SurfPointDet
     cloudCover: cur.curCloudCover ?? undefined,
     conditionSummary,
     quality: cur.finalQuality,
+    score: cur.score,
     // swellHeight / windWaveHeight は砕波前の成分値。heightMeters は shoaling 後の体感サイズ
     swellHeight: cur.swellAnalysis?.effectiveSwellHeight,
     swellDirStr: cur.swellAnalysis ? degreesToDir(cur.curSwellDir) : undefined,

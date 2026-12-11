@@ -29,3 +29,12 @@ describe('surf point calibration', () => {
     expect(isonoura?.offshoreLon).toBe(134.96);
   });
 });
+
+describe('offshore sampling', () => {
+  it('仁淀川河口は陸混じりの粗い格子を避けるため真南の外洋セルで波を取得する', () => {
+    const niyodo = surfPoints.find(point => point.id === 'point-26');
+
+    expect(niyodo?.offshoreLat).toBe(33.36);
+    expect(niyodo?.offshoreLon).toBe(133.481);
+  });
+});

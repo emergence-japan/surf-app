@@ -7,14 +7,11 @@ import {
   getShoalingFactor,
   applyShoalingFactor,
   getWaveBaseScore,
-  getWindEffect,
-  calculateQuality,
-  explainQuality,
   summarizeQualityFactors,
   checkBestSwell,
   DIRS,
 } from '@/lib/wave-calculations';
-import type { BreakProfile, BayGeometry } from '@/lib/surf-points';
+import type { BayGeometry } from '@/lib/surf-points';
 import type { QualityFactor } from '@/lib/types';
 
 describe('degreesToDir', () => {
@@ -269,87 +266,6 @@ describe('getWaveBaseScore', () => {
   });
 });
 
-describe('getWindEffect', () => {
-  it('弱いオフショア（diff=8）は +1', () => {
-    // ビーチが N 向き、風が S から来る（真オフショア）
-    expect(getWindEffect('N', 'S', 3)).toBe(1);
-  });
-
-  it('強いオンショア（8m/s超）は -3', () => {
-    // ビーチが N 向き、風が N から来る（真オンショア）、強風
-    expect(getWindEffect('N', 'N', 10)).toBe(-3);
-  });
-
-  it('弱いオンショア（3m/s超〜5m/s以下）は -1', () => {
-    expect(getWindEffect('N', 'N', 4)).toBe(-1);
-  });
-
-  it('無風に近い弱いオンショアは 0', () => {
-    expect(getWindEffect('N', 'N', 2)).toBe(0);
-  });
-
-  it('強いサイドショア（5m/s超）は -1', () => {
-    // ビーチが N 向き、風が E から来る（サイド）
-    expect(getWindEffect('N', 'E', 6)).toBe(-1);
-  });
-
-  it('方向情報がない場合は 0', () => {
-    expect(getWindEffect('N', '-', 5)).toBe(0);
-    expect(getWindEffect('', 'N', 5)).toBe(0);
-  });
-});
-
-describe('calculateQuality', () => {
-  it('フラット（0.1m）は常に D', () => {
-    expect(calculateQuality(5, 1, true, 0.1, 12)).toBe('D');
-    expect(calculateQuality(1, 0, false, 0.0, 0)).toBe('D');
-  });
-
-  it('高スコア + オフショア + ベストうねり → S', () => {
-    // baseScore=5（腹〜胸）+ windEffect=1（オフショア）+ bestSwell +1 = 7 → S
-    expect(calculateQuality(5, 1, true, 1.4, 12)).toBe('S');
-  });
-
-  it('短周期風波（6s以下）はペナルティ -1', () => {
-    // baseScore=4 + windEffect=0 - period penalty 1 = 3 → B
-    const withPenalty = calculateQuality(4, 0, false, 1.0, 5);
-    // baseScore=4 + windEffect=0 = 4 → A
-    const withoutPenalty = calculateQuality(4, 0, false, 1.0, 10);
-    expect(withPenalty).toBe('B');
-    expect(withoutPenalty).toBe('A');
-  });
-
-  it('スポット別の短周期ペナルティでダンパーになりやすい波を下げる', () => {
-    const withoutProfile = calculateQuality(4, 0, false, 1.0, 7);
-    const withProfile = calculateQuality(4, 0, false, 1.0, 7, true, 0, 'short', {
-      bottom: 'shallow_sand',
-      exposure: 'sheltered_bay',
-      dumperRisk: 'high',
-      mellowBias: 'low',
-      idealPeriodMin: 8,
-      shortPeriodPenalty: 1,
-      windWavePenalty: 1,
-    });
-
-    expect(withoutProfile).toBe('A');
-    expect(withProfile).toBe('B');
-  });
-
-  it('D < C < B < A < S のスコア順序', () => {
-    const order = ['D', 'C', 'B', 'A', 'S'];
-    const results = [
-      calculateQuality(1, 0, false, 0.5, 10), // score=1 → C
-      calculateQuality(2, 0, false, 0.5, 10), // score=2 → C
-      calculateQuality(3, 0, false, 0.5, 10), // score=3 → B
-      calculateQuality(4, 0, false, 1.0, 10), // score=4 → A
-      calculateQuality(5, 0, false, 1.4, 10), // score=5 → S（5>=5）
-    ];
-    results.forEach(r => {
-      expect(order).toContain(r);
-    });
-  });
-});
-
 describe('checkBestSwell', () => {
   it('ベストうねり方向と一致する場合 true', () => {
     expect(checkBestSwell('NE, NNE, N', 'N', 10)).toBe(true);
@@ -386,75 +302,6 @@ describe('checkBestSwell', () => {
   });
 });
 
-describe('explainQuality', () => {
-  // 「波あるのに評価が悪い」を説明するための内訳生成
-  const river: BreakProfile = {
-    bottom: 'river_mouth',
-    exposure: 'sheltered_bay',
-    dumperRisk: 'medium',
-    mellowBias: 'low',
-    idealPeriodMin: 8,
-    shortPeriodPenalty: 1,
-    windWavePenalty: 1,
-  };
-
-  it('フラットは「ほぼフラット」要因のみ返す', () => {
-    const factors = explainQuality(1, 0, false, 0.1, 0);
-    expect(factors).toEqual([{ label: 'ほぼフラット', delta: 0 }]);
-  });
-
-  it('腹サイズ・好条件ではベース要因だけのプラス内訳になる', () => {
-    // 腹〜胸(1.4m)=baseScore5, オフショア(+1), 長周期, ベスト
-    const factors = explainQuality(5, 1, true, 1.4, 12, true, 0, 'short');
-    // ベース + オフショア + ベスト の3要因
-    expect(factors.find(f => f.delta < 0)).toBeUndefined();
-    expect(factors.some(f => f.label.includes('オフショア'))).toBe(true);
-    expect(factors.some(f => f.label === 'ベストうねり')).toBe(true);
-  });
-
-  it('腹サイズでも短周期・満潮でマイナス要因が並ぶ', () => {
-    // 腰〜腹(1.0m)=baseScore4, 短周期5秒, 満潮-1
-    const factors = explainQuality(4, 0, false, 1.0, 5, false, -1, 'short', undefined, '満潮');
-    const labels = factors.map(f => f.label);
-    expect(labels.some(l => l.includes('腰〜腹'))).toBe(true);
-    expect(labels.some(l => l.includes('短周期'))).toBe(true);
-    expect(labels.some(l => l.includes('満潮'))).toBe(true);
-    // マイナス要因が存在する
-    expect(factors.some(f => f.delta < 0)).toBe(true);
-  });
-
-  it('河口プロファイルで短周期・風波ペナルティが要因に出る', () => {
-    // 周期6秒 < idealPeriodMin8, 風波支配
-    const factors = explainQuality(4, 0, false, 1.0, 6, false, 0, 'short', river);
-    const labels = factors.map(f => f.label);
-    expect(labels.some(l => l.includes('周期が短い'))).toBe(true);
-    expect(labels.some(l => l.includes('風波'))).toBe(true);
-  });
-
-  it('要因の delta 合計が calculateQuality のグレードと整合する', () => {
-    // キャップに掛からない波高（>=1.0m → 上限S）で、スコア合計→グレードが一致することを確認
-    const cases: Array<Parameters<typeof explainQuality>> = [
-      [5, 1, true, 1.4, 12, true, 0, 'short'],            // 高条件
-      [4, 0, false, 1.0, 5, false, -1, 'short'],          // 腹だが短周期+満潮
-      [4, -2, false, 1.2, 9, true, 0, 'short'],           // 腹だがオンショア
-      [5, -3, false, 1.5, 10, true, -1, 'short'],         // 腹胸だが強風+満潮
-    ];
-
-    for (const args of cases) {
-      const factors = explainQuality(...args);
-      const sum = factors.reduce((acc, f) => acc + f.delta, 0);
-      // calculateQuality は最大9引数（explainQuality 末尾の tidePhaseLabel は表示専用）
-      const grade = calculateQuality(
-        ...(args.slice(0, 9) as Parameters<typeof calculateQuality>)
-      );
-
-      // sum からグレードを再計算（キャップ無視。波高>=1.0なので上限Sで影響しない）
-      const expected = sum >= 5 ? 'S' : sum >= 4 ? 'A' : sum >= 3 ? 'B' : sum >= 2 ? 'C' : 'D';
-      expect(grade).toBe(expected);
-    }
-  });
-});
-
 describe('summarizeQualityFactors', () => {
   it('空なら空文字を返す', () => {
     expect(summarizeQualityFactors([])).toBe('');
@@ -466,28 +313,28 @@ describe('summarizeQualityFactors', () => {
 
   it('減点があると「土台はあるが主犯で下がる」形にする', () => {
     const factors: QualityFactor[] = [
-      { label: 'ヒザ〜腰のサイズ', delta: 3 },
-      { label: '短周期の風波', delta: -1 },
-      { label: '下げ潮（好条件）', delta: 1 },
+      { label: 'ヒザ〜腰のサイズ', delta: 40 },
+      { label: '短周期の風波', delta: -20 },
+      { label: '下げ潮（好条件）', delta: 20 },
     ];
     const s = summarizeQualityFactors(factors);
     expect(s).toContain('ヒザ〜腰のサイズ'); // 最大の加点が土台として入る
     expect(s).toContain('短周期の風波');     // 最大の減点が主犯として入る
   });
 
-  it('減点合計が-2以下なら「大きく」を含む', () => {
+  it('減点合計が-30以下なら「大きく」を含む', () => {
     const factors: QualityFactor[] = [
-      { label: '腰〜腹のサイズ', delta: 4 },
-      { label: '短周期の風波', delta: -1 },
-      { label: '風波主体', delta: -1 },
+      { label: '腰〜腹のサイズ', delta: 60 },
+      { label: '短周期の風波', delta: -20 },
+      { label: '風波主体', delta: -20 },
     ];
     expect(summarizeQualityFactors(factors)).toContain('大きく');
   });
 
   it('減点なしなら good 系のポジティブな文にする', () => {
     const factors: QualityFactor[] = [
-      { label: '腹〜胸のサイズ', delta: 5 },
-      { label: 'オフショア（面が整う）', delta: 1 },
+      { label: '腹〜胸のサイズ', delta: 80 },
+      { label: 'オフショア（面が整う）', delta: 20 },
     ];
     const s = summarizeQualityFactors(factors);
     expect(s).toContain('good');
