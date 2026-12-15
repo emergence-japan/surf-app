@@ -101,3 +101,20 @@ describe('沖合サンプリング', () => {
     expect(marineUrl).toContain('latitude=33.5&longitude=134.3');
   });
 });
+
+describe('外部 API フェッチのキャッシュ方針', () => {
+  it('Next.js の Data Cache を使わず毎回 open-meteo から取得する（古い予報の固定化を防ぐ）', async () => {
+    // Data Cache は URL 単位でキャッシュされ、URL に日付が含まれないため
+    // 再検証に失敗すると数日前の予報が「新しい取得」として Redis に書き戻されていた。
+    const fetchMock = vi.fn().mockRejectedValue(new Error('stop'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchPointForecast(point)).rejects.toThrow();
+
+    expect(fetchMock).toHaveBeenCalled();
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init).toMatchObject({ cache: 'no-store' });
+      expect(init?.next).toBeUndefined();
+    }
+  });
+});

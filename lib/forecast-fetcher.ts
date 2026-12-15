@@ -40,7 +40,9 @@ async function fetchWithTimeout(url: string, timeoutMs = FETCH_TIMEOUT_MS): Prom
   try {
     return await fetch(url, {
       signal: controller.signal,
-      next: { revalidate: 3600 },
+      // Caching is handled by Redis (forecast-cache.ts). The Next.js Data Cache keys by URL,
+      // which has no date in it, so a failed revalidation kept serving days-old forecasts.
+      cache: 'no-store',
     });
   } finally {
     clearTimeout(timer);
