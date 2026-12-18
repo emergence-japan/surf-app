@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import type { SurfPointDetail } from '@/lib/types';
 import { getPrefecture } from '@/lib/regions';
 import { getScoreBand } from '@/lib/surf-score';
-import { bestCallout } from '@/lib/today-best';
+import { bestCallout, type BestPick } from '@/lib/today-best';
 
 // 切り抜き文字（ZINE の切り貼り風）。1文字ずつ書体・色・傾きを変える。
 const RANSOM_STYLES = [
@@ -40,9 +39,9 @@ function Star({ className = '' }: { className?: string }) {
 }
 
 // 大きな点数。後ろに赤いスプレー、周りにマーカーの丸囲み、点数帯と GO のステッカー。
-function BigScore({ score }: { score: number }) {
+function BigScore({ score, isToday }: { score: number; isToday: boolean }) {
   const band = getScoreBand(score).label;
-  const { sticker } = bestCallout(score);
+  const { sticker } = bestCallout(score, isToday);
   return (
     <div className="relative h-[clamp(96px,30vw,150px)] w-full max-w-[340px]">
       <div aria-hidden="true" className="absolute left-0 top-0 h-[150px] w-[250px] blur-[8px]" style={{ background: 'radial-gradient(closest-side, rgba(212,41,31,0.32), transparent)' }} />
@@ -64,12 +63,12 @@ function BigScore({ score }: { score: number }) {
   );
 }
 
-function NameTag({ name }: { name: string }) {
+function NameTag({ name, dayWord }: { name: string; dayWord: string }) {
   return (
     <div className="w-full max-w-[236px] min-w-0 -rotate-[3deg] overflow-hidden rounded-[10px] border-2 border-ink bg-card text-ink">
       <div className="bg-sun py-1.5 text-center text-white">
         <p className="font-display text-[20px] leading-none tracking-[0.06em]">HELLO</p>
-        <p className="mt-0.5 text-[11px] font-bold tracking-[0.14em]">TODAY&apos;S SPOT IS</p>
+        <p className="mt-0.5 text-[11px] font-bold tracking-[0.14em]">{dayWord}&apos;S SPOT IS</p>
       </div>
       <h2 id="hero-title" className="font-hand px-3 pb-3 pt-2.5 text-center text-[clamp(30px,9vw,38px)] leading-[1.1]">{name}</h2>
     </div>
@@ -111,43 +110,64 @@ function Meta({ label, value }: { label: string; value: string }) {
   );
 }
 
+const EN_WEEKDAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'] as const;
+
+// 見出し・名札に使う英単語：TODAY / TOMORROW / SUNDAY など
+function dayWordFor(dayLabel: string, date: string): string {
+  if (dayLabel === '今日') return 'TODAY';
+  if (dayLabel === '明日') return 'TOMORROW';
+  return EN_WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
+}
+
 interface Props {
-  point: SurfPointDetail | null;
+  pick: BestPick | null;
+  date: string;      // 選んだ日（YYYY-MM-DD）
+  dayLabel: string;  // 今日 / 明日 / 12/20(日)
   isLoading: boolean;
+  hasData: boolean;  // 全体の波情報があるか（無いときは何も出さない）
   lastUpdated: Date | null;
 }
 
-// トップの「今日のベスト」。コンクリートの壁に、点数・名札・ステッカーを貼ったような見た目。
-export function TodayBest({ point, isLoading, lastUpdated }: Props) {
+// トップの「ベスト」。コンクリートの壁に、点数・名札・ステッカーを貼ったような見た目。
+export function TodayBest({ pick, date, dayLabel, isLoading, hasData, lastUpdated }: Props) {
   if (isLoading) {
-    return <div className="mt-5 h-[520px] animate-pulse border-2 border-ink bg-concrete sm:mt-8" aria-busy="true" aria-label="今日のベストを読み込み中" />;
+    return <div className="mt-3 h-[520px] animate-pulse border-2 border-ink bg-concrete" aria-busy="true" aria-label="ベストスポットを読み込み中" />;
   }
-  if (!point || point.score == null) return null;
+  if (!pick) {
+    if (!hasData) return null;
+    return (
+      <p role="status" className="mt-3 border-2 border-ink bg-concrete px-5 py-10 text-center text-sm font-bold text-ink">
+        {dayLabel}のこの地域の予報はまだありません。日付や地域を変えてみてください。
+      </p>
+    );
+  }
 
-  const score = point.score;
+  const { point, score } = pick;
+  const isToday = dayLabel === '今日';
+  const dayWord = dayWordFor(dayLabel, date);
   const [, ...spotParts] = point.beach.split(/\s+/);
   const name = spotParts.join(' ') || point.beach;
   const time = lastUpdated?.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', hour12: false }) ?? '—';
-  const { push } = bestCallout(score);
+  const { push } = bestCallout(score, isToday);
 
   return (
-    <section aria-labelledby="hero-title" className="relative mt-5 overflow-hidden border-2 border-ink bg-concrete px-[18px] pb-[30px] pt-6 text-ink sm:mt-8 sm:px-9 sm:pt-8">
+    <section aria-labelledby="hero-title" className="relative mt-3 overflow-hidden border-2 border-ink bg-concrete px-[18px] pb-[30px] pt-6 text-ink sm:px-9 sm:pt-8">
       <div className="halftone absolute inset-0" aria-hidden="true" />
       <div className="relative grid gap-7 md:grid-cols-2 md:items-end">
         <div className="min-w-0">
-          <RansomTitle text="TODAY'S BEST" />
-          <div className="mt-[26px]"><BigScore score={score} /></div>
+          <RansomTitle text={`${dayWord}'S BEST`} />
+          <div className="mt-[26px]"><BigScore score={score} isToday={isToday} /></div>
         </div>
         <div className="flex min-w-0 flex-col gap-[18px]">
           <div className="flex items-start">
-            <NameTag name={name} />
-            <Barcode caption={`${getPrefecture(point.beach)} ${time}`} />
+            <NameTag name={name} dayWord={dayWord} />
+            <Barcode caption={`${getPrefecture(point.beach)} ${isToday ? time : dayLabel}`} />
           </div>
           {push && <PushNote />}
           <dl className="grid grid-cols-3 border-y-[1.5px] border-[#8f8b82]">
-            <Meta label="SIZE" value={point.height} />
-            <Meta label="WIND" value={`${point.windSpeed?.toFixed(1) ?? '—'} m/s`} />
-            <Meta label="UPDATE" value={time} />
+            <Meta label="SIZE" value={pick.height} />
+            <Meta label="WIND" value={`${pick.windSpeed?.toFixed(1) ?? '—'} m/s`} />
+            {isToday ? <Meta label="UPDATE" value={time} /> : <Meta label="BEST" value={pick.bestTime ?? '—'} />}
           </dl>
           <Link href={`/point/${point.id}`} className="flex min-h-[50px] items-center justify-between bg-ink px-4 text-[15px] font-black text-card transition-colors hover:bg-sun">
             {name}の詳しい波を見る <span aria-hidden="true" className="font-display">→</span>
