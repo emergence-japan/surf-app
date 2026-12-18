@@ -5,11 +5,12 @@ import { Search, AlertTriangle, RefreshCw, X } from 'lucide-react';
 import Header from '@/components/header';
 import { RegionGroup } from '@/components/region-group';
 import { TodayBest } from '@/components/today-best';
+import { BestPicker } from '@/components/best-picker';
 import { TourPoster } from '@/components/tour-poster';
 import { useForecast } from '@/context/forecast-context';
 import { useBoardType } from '@/context/board-type-context';
-import { groupByRegion } from '@/lib/regions';
-import { pickTodayBest } from '@/lib/today-best';
+import { getRegion, groupByRegion } from '@/lib/regions';
+import { dayLabel, forecastDays, jstDateString, pickBestForDay } from '@/lib/today-best';
 
 const ALL_REGIONS = 'すべて';
 const GOOD_SCORE = 60; // 「良い」以上
@@ -31,9 +32,17 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegion, setSelectedRegion] = useState(ALL_REGIONS);
   const [goodOnly, setGoodOnly] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<string | null>(null); // null = 今日
   const query = searchQuery.trim().toLocaleLowerCase('ja-JP');
   const allRegions = useMemo(() => groupByRegion(allBeachesData), [allBeachesData]);
-  const todayBest = useMemo(() => pickTodayBest(allBeachesData), [allBeachesData]);
+  const today = jstDateString(lastUpdated ?? new Date());
+  const days = useMemo(() => forecastDays(allBeachesData, today), [allBeachesData, today]);
+  // 日付が変わってデータから消えた日を選んでいたら、今日に戻す
+  const bestDay = selectedDay && days.includes(selectedDay) ? selectedDay : today;
+  const best = useMemo(() => {
+    const inRegion = selectedRegion === ALL_REGIONS ? allBeachesData : allBeachesData.filter(point => getRegion(point.beach) === selectedRegion);
+    return pickBestForDay(inRegion, bestDay, today);
+  }, [allBeachesData, selectedRegion, bestDay, today]);
   const prefectures = useMemo(() => allRegions.flatMap(group => group.prefectures.map(pref => pref.prefecture)), [allRegions]);
   const regionGroups = useMemo(() => {
     const filtered = allBeachesData.filter(point =>
@@ -58,7 +67,22 @@ export default function Home() {
 
       <div className="mx-auto max-w-5xl px-4 pb-12 sm:px-6">
         <h1 className="sr-only">Swell 今日の波予報</h1>
-        <TodayBest point={todayBest} isLoading={isLoading && !todayBest} lastUpdated={lastUpdated} />
+        <BestPicker
+          days={days.map(date => ({ value: date, label: dayLabel(date, today) }))}
+          selectedDay={bestDay}
+          onSelectDay={setSelectedDay}
+          regions={[ALL_REGIONS, ...allRegions.map(group => group.region)]}
+          selectedRegion={selectedRegion}
+          onSelectRegion={setSelectedRegion}
+        />
+        <TodayBest
+          pick={best}
+          date={bestDay}
+          dayLabel={dayLabel(bestDay, today)}
+          isLoading={isLoading && allBeachesData.length === 0}
+          hasData={allBeachesData.length > 0}
+          lastUpdated={lastUpdated}
+        />
 
         <section id="forecast" aria-labelledby="forecast-title" className="scroll-mt-24 pt-9 sm:pt-12">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
